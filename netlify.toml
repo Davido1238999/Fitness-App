@@ -1,0 +1,17 @@
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+  NEXT_TELEMETRY_DISABLED = "1"
+
+# Run the Next.js runtime explicitly; without it Netlify serves .next as static files and every route 404s.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
+
+# The service worker must never be served stale.
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
