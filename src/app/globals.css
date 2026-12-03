@@ -62,10 +62,17 @@ body {
   line-height: 0.95;
 }
 
-:focus-visible {
-  outline: 2px solid var(--color-lime);
-  outline-offset: 2px;
-  border-radius: 10px;
+/* In the base layer so a utility like outline-none still wins; form fields show their own ring instead. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-lime);
+    outline-offset: 2px;
+  }
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: none;
+  }
 }
 
 input,
@@ -118,4 +125,13 @@ input[type="number"] {
 }
 .pulse-lime {
   animation: pulse-lime 2.2s ease-in-out infinite;
+}
+
+/* iOS Safari zooms into any field whose text is under 16px. Unlayered so it wins over size utilities; .num fields are already large. */
+@supports (-webkit-touch-callout: none) {
+  input:not(.num),
+  select,
+  textarea {
+    font-size: 16px;
+  }
 }
