@@ -1,1 +1,9 @@
 node_modules/
+.next/
+out/
+*.tsbuildinfo
+.env*
+!.env.example
+.vercel
+test-results/
+playwright-report/
