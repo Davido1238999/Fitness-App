@@ -62,6 +62,8 @@ async function callAI<T>(kind: "menu" | "workout", input: { text?: string; file?
   return json as T;
 }
 
+const count = <T,>(xs: T[], n: (x: T) => number) => xs.reduce((a, x) => a + n(x), 0);
+
 function fillFood(f: AiMenu["meals"][number]["items"][number]): DraftFood {
   const base: DraftFood = { name: f.name, quantity: f.quantity, unit: f.unit, grams: f.grams ?? (f.unit === "g" || f.unit === "ml" ? f.quantity : null), calories: 0, protein_g: 0, carbs_g: 0, fat_g: 0, source: "missing" };
   if (f.calories != null || f.protein_g != null) {
@@ -85,6 +87,13 @@ export async function importMenu(input: { text?: string; file?: File }): Promise
       if (!time) time = (/בוקר/.test(m.name) ? "07:30" : /צהר/.test(m.name) ? "13:30" : /ערב/.test(m.name) ? "20:00" : ++snack === 1 ? "10:30" : "16:30");
       return { name: m.name, time, items: m.items.map(fillFood) };
     });
+    // Never accept fewer foods than the local parser finds in the same text.
+    if (input.text) {
+      const local = parseMenuText(input.text);
+      if (count(local, (m) => m.items.length) > count(drafts, (m) => m.items.length)) {
+        return { drafts: local, notes: [], via: "local", warning: "פענוח ה-AI החסיר פריטים, אז הוצג הפענוח המקומי. בדוק כל שורה לפני השמירה." };
+      }
+    }
     return { drafts, notes: out.notes, via: "ai" };
   } catch (e) {
     const status = (e as { status?: number }).status;
@@ -108,6 +117,12 @@ export async function importWorkout(input: { text?: string; file?: File }, libra
       const muscles = [...new Set(exercises.flatMap((e) => library.find((l) => l.id === e.exercise_id)?.primary ?? []))];
       return { name: d.name, weekday: d.weekday, time: d.time, is_rest: d.is_rest, muscle_groups: muscles, exercises };
     });
+    if (input.text) {
+      const local = parseWorkoutText(input.text, library);
+      if (count(local, (d) => d.exercises.length) > count(drafts, (d) => d.exercises.length)) {
+        return { drafts: local, notes: [], via: "local", warning: "פענוח ה-AI החסיר תרגילים, אז הוצג הפענוח המקומי. בדוק כל תרגיל לפני השמירה." };
+      }
+    }
     return { drafts, notes: out.notes, via: "ai" };
   } catch (e) {
     const status = (e as { status?: number }).status;
