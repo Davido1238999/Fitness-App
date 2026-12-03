@@ -155,7 +155,7 @@ export function Field({ label, hint, className, suffix, ...rest }: InputHTMLAttr
     <label htmlFor={id} className={clsx("block", className)}>
       <span className="mb-1.5 block text-[13px] text-fg2">{label}</span>
       <span className="flex h-11 items-center rounded-[var(--radius-ctl)] bg-s2 px-3 ring-lime/60 focus-within:ring-2">
-        <input id={id} {...rest} className="h-full w-full min-w-0 bg-transparent text-[15px] outline-none placeholder:text-fg3" />
+        <input id={id} {...rest} className="h-full w-full min-w-0 bg-transparent text-base md:text-[15px] outline-none placeholder:text-fg3" />
         {suffix ? <span className="ms-2 shrink-0 text-sm text-fg3">{suffix}</span> : null}
       </span>
       {hint ? <span className="mt-1 block text-xs text-fg3">{hint}</span> : null}
@@ -168,7 +168,7 @@ export function TextArea({ label, className, ...rest }: TextareaHTMLAttributes<H
   return (
     <label htmlFor={id} className={clsx("block", className)}>
       <span className="mb-1.5 block text-[13px] text-fg2">{label}</span>
-      <textarea id={id} {...rest} className="min-h-28 w-full rounded-[var(--radius-ctl)] bg-s2 p-3 text-[15px] leading-relaxed outline-none ring-lime/60 placeholder:text-fg3 focus:ring-2" />
+      <textarea id={id} {...rest} className="min-h-28 w-full rounded-[var(--radius-ctl)] bg-s2 p-3 text-base leading-relaxed md:text-[15px] outline-none ring-lime/60 placeholder:text-fg3 focus:ring-2" />
     </label>
   );
 }
@@ -178,7 +178,7 @@ export function Select({ label, className, children, ...rest }: SelectHTMLAttrib
   return (
     <label htmlFor={id} className={clsx("block", className)}>
       <span className="mb-1.5 block text-[13px] text-fg2">{label}</span>
-      <select id={id} {...rest} className="h-11 w-full rounded-[var(--radius-ctl)] bg-s2 px-3 text-[15px] outline-none ring-lime/60 focus:ring-2">
+      <select id={id} {...rest} className="h-11 w-full rounded-[var(--radius-ctl)] bg-s2 px-3 text-base outline-none ring-lime/60 focus:ring-2 md:text-[15px]">
         {children}
       </select>
     </label>
