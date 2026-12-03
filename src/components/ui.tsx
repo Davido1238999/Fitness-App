@@ -4,6 +4,7 @@ import clsx from "clsx";
 import { AnimatePresence, motion } from "motion/react";
 import { X } from "lucide-react";
 import { useEffect, useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { usePauseSmoothScroll } from "./shell/SmoothScroll";
 
 // ───────────── Buttons
 
@@ -201,6 +202,7 @@ export function Toggle({ checked, onChange, label, description }: { checked: boo
 // ───────────── Sheet (bottom sheet on mobile, centered dialog on desktop)
 
 export function Sheet({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
+  usePauseSmoothScroll(open);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -216,7 +218,7 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
   return (
     <AnimatePresence>
       {open ? (
-        <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center" role="dialog" aria-modal="true" aria-label={title}>
+        <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center" data-lenis-prevent role="dialog" aria-modal="true" aria-label={title}>
           <motion.div className="absolute inset-0 bg-black/70 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <motion.div
             className={clsx(
