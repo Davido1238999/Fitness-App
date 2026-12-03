@@ -1,45 +1,25 @@
 import type { CatalogFood } from "./types";
 import { fromCatalog, round1, type Macros } from "./nutrition";
+import { FOOD_DB } from "./food-db";
 
 /*
  * Reference values per 100 g from USDA FoodData Central (SR Legacy averages).
  * These are generic averages, so the app always marks them as estimates;
  * packaged products should use the label (or Open Food Facts, also marked).
  */
-type Ref = Omit<CatalogFood, "user_id" | "brand" | "barcode" | "source" | "source_ref"> & { aliases: string[] };
+type Ref = Omit<CatalogFood, "user_id" | "brand" | "barcode" | "source" | "source_ref"> & { aliases: string[]; source_ref: string };
 
-const REF: Ref[] = [
-  { id: "usda_egg", name: "ביצה", aliases: ["ביצה", "ביצים", "ביצה שלמה", "egg"], kcal_100g: 143, protein_100g: 12.6, carbs_100g: 0.7, fat_100g: 9.5, unit_grams: 50 },
-  { id: "usda_egg_white", name: "חלבון ביצה", aliases: ["חלבון ביצה", "חלבונים", "חלבוני ביצה"], kcal_100g: 52, protein_100g: 10.9, carbs_100g: 0.7, fat_100g: 0.2, unit_grams: 33 },
-  { id: "usda_chicken_breast_cooked", name: "חזה עוף מבושל", aliases: ["חזה עוף", "חזה עוף מבושל", "חזה עוף צלוי", "עוף"], kcal_100g: 165, protein_100g: 31, carbs_100g: 0, fat_100g: 3.6, unit_grams: null },
-  { id: "usda_chicken_breast_raw", name: "חזה עוף נא", aliases: ["חזה עוף נא"], kcal_100g: 120, protein_100g: 22.5, carbs_100g: 0, fat_100g: 2.6, unit_grams: null },
-  { id: "usda_beef_90", name: "בקר טחון 90% רזה (נא)", aliases: ["בשר טחון", "בקר טחון"], kcal_100g: 176, protein_100g: 20, carbs_100g: 0, fat_100g: 10, unit_grams: null },
-  { id: "usda_salmon", name: "סלמון (נא)", aliases: ["סלמון"], kcal_100g: 208, protein_100g: 20.4, carbs_100g: 0, fat_100g: 13.4, unit_grams: null },
-  { id: "usda_tuna_water", name: "טונה במים (מסוננת)", aliases: ["טונה", "טונה במים"], kcal_100g: 116, protein_100g: 25.5, carbs_100g: 0, fat_100g: 0.8, unit_grams: null },
-  { id: "usda_tofu_firm", name: "טופו קשה", aliases: ["טופו"], kcal_100g: 144, protein_100g: 17.3, carbs_100g: 2.8, fat_100g: 8.7, unit_grams: null },
-  { id: "usda_greek_yogurt_0", name: "יוגורט יווני 0%", aliases: ["יוגורט יווני", "יוגורט"], kcal_100g: 59, protein_100g: 10.2, carbs_100g: 3.6, fat_100g: 0.4, unit_grams: null },
-  { id: "usda_milk_325", name: "חלב 3%", aliases: ["חלב"], kcal_100g: 61, protein_100g: 3.2, carbs_100g: 4.8, fat_100g: 3.3, unit_grams: null },
-  { id: "usda_rice_white_cooked", name: "אורז לבן מבושל", aliases: ["אורז", "אורז לבן", "אורז מבושל"], kcal_100g: 130, protein_100g: 2.7, carbs_100g: 28.2, fat_100g: 0.3, unit_grams: null },
-  { id: "usda_pasta_cooked", name: "פסטה מבושלת", aliases: ["פסטה", "פסטה מבושלת"], kcal_100g: 158, protein_100g: 5.8, carbs_100g: 30.9, fat_100g: 0.9, unit_grams: null },
-  { id: "usda_oats", name: "שיבולת שועל", aliases: ["שיבולת שועל", "קוואקר", "שיבולת"], kcal_100g: 389, protein_100g: 16.9, carbs_100g: 66.3, fat_100g: 6.9, unit_grams: null },
-  { id: "usda_bread_ww", name: "לחם מחיטה מלאה", aliases: ["לחם", "לחם מלא", "פרוסת לחם", "לחם מחיטה מלאה"], kcal_100g: 252, protein_100g: 12.5, carbs_100g: 42.7, fat_100g: 3.5, unit_grams: null },
-  { id: "usda_potato_boiled", name: "תפוח אדמה מבושל", aliases: ["תפוח אדמה", "תפוחי אדמה"], kcal_100g: 87, protein_100g: 1.9, carbs_100g: 20.1, fat_100g: 0.1, unit_grams: null },
-  { id: "usda_sweet_potato_baked", name: "בטטה אפויה", aliases: ["בטטה"], kcal_100g: 90, protein_100g: 2, carbs_100g: 20.7, fat_100g: 0.2, unit_grams: null },
-  { id: "usda_lentils_cooked", name: "עדשים מבושלות", aliases: ["עדשים"], kcal_100g: 116, protein_100g: 9, carbs_100g: 20.1, fat_100g: 0.4, unit_grams: null },
-  { id: "usda_chickpeas_cooked", name: "חומוס גרגירים מבושל", aliases: ["גרגירי חומוס", "חומוס מבושל"], kcal_100g: 164, protein_100g: 8.9, carbs_100g: 27.4, fat_100g: 2.6, unit_grams: null },
-  { id: "usda_banana", name: "בננה", aliases: ["בננה", "בננות"], kcal_100g: 89, protein_100g: 1.1, carbs_100g: 22.8, fat_100g: 0.3, unit_grams: 118 },
-  { id: "usda_apple", name: "תפוח עץ", aliases: ["תפוח", "תפוח עץ", "תפוחים"], kcal_100g: 52, protein_100g: 0.3, carbs_100g: 13.8, fat_100g: 0.2, unit_grams: 182 },
-  { id: "usda_avocado", name: "אבוקדו", aliases: ["אבוקדו"], kcal_100g: 160, protein_100g: 2, carbs_100g: 8.5, fat_100g: 14.7, unit_grams: null },
-  { id: "usda_cucumber", name: "מלפפון", aliases: ["מלפפון", "מלפפונים"], kcal_100g: 15, protein_100g: 0.7, carbs_100g: 3.6, fat_100g: 0.1, unit_grams: null },
-  { id: "usda_tomato", name: "עגבנייה", aliases: ["עגבנייה", "עגבניה", "עגבניות"], kcal_100g: 18, protein_100g: 0.9, carbs_100g: 3.9, fat_100g: 0.2, unit_grams: null },
-  { id: "usda_broccoli", name: "ברוקולי", aliases: ["ברוקולי"], kcal_100g: 34, protein_100g: 2.8, carbs_100g: 6.6, fat_100g: 0.4, unit_grams: null },
-  { id: "usda_almonds", name: "שקדים", aliases: ["שקדים"], kcal_100g: 579, protein_100g: 21.2, carbs_100g: 21.6, fat_100g: 49.9, unit_grams: null },
-  { id: "usda_peanut_butter", name: "חמאת בוטנים", aliases: ["חמאת בוטנים"], kcal_100g: 588, protein_100g: 25.1, carbs_100g: 19.6, fat_100g: 50.4, unit_grams: null },
-  { id: "usda_olive_oil", name: "שמן זית", aliases: ["שמן זית", "שמן"], kcal_100g: 884, protein_100g: 0, carbs_100g: 0, fat_100g: 100, unit_grams: null },
-];
+const REF_NOTE = {
+  usda: "USDA FoodData Central, ערך ממוצע",
+  dish: "ממוצע מתכונים ותוויות נפוצים, משוער",
+} as const;
+
+export const REF: Ref[] = FOOD_DB.map(([id, name, aliases, kcal, p, c, f, unit, kind]) => ({
+  id: `usda_${id}`, name, aliases: aliases.split("|"), kcal_100g: kcal, protein_100g: p, carbs_100g: c, fat_100g: f, unit_grams: unit, source_ref: REF_NOTE[kind],
+}));
 
 export const REFERENCE_FOODS: CatalogFood[] = REF.map((f) => ({
-  id: f.id, name: f.name, kcal_100g: f.kcal_100g, protein_100g: f.protein_100g, carbs_100g: f.carbs_100g, fat_100g: f.fat_100g, unit_grams: f.unit_grams, user_id: "", brand: null, barcode: null, source: "usda", source_ref: "USDA FoodData Central, SR Legacy",
+  id: f.id, name: f.name, kcal_100g: f.kcal_100g, protein_100g: f.protein_100g, carbs_100g: f.carbs_100g, fat_100g: f.fat_100g, unit_grams: f.unit_grams, user_id: "", brand: null, barcode: null, source: "usda", source_ref: f.source_ref,
 }));
 const ALIASES = REF.map((r) => ({ id: r.id, aliases: r.aliases.map(norm) }));
 
@@ -58,7 +38,8 @@ export function matchReference(name: string): CatalogFood | null {
 export function searchFoods(catalog: CatalogFood[], q: string, limit = 20): CatalogFood[] {
   const n = norm(q);
   if (!n) return [...catalog, ...REFERENCE_FOODS].slice(0, limit);
-  return [...catalog, ...REFERENCE_FOODS].filter((f) => norm(f.name).includes(n) || (f.brand && norm(f.brand).includes(n))).slice(0, limit);
+  const aliasHit = new Set(ALIASES.filter((a) => a.aliases.some((al) => al.includes(n))).map((a) => a.id));
+  return [...catalog, ...REFERENCE_FOODS].filter((f) => norm(f.name).includes(n) || aliasHit.has(f.id) || (f.brand && norm(f.brand).includes(n))).slice(0, limit);
 }
 
 // ───────────── Open Food Facts (packaged products, crowd-sourced label data)

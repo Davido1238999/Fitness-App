@@ -1,0 +1,132 @@
+import Foundation
+
+/// Reads a menu or a workout plan (text, PDF or photo) through the website's /api/parse endpoint,
+/// so the Claude API key stays on the server. Values the source does not state are left "missing";
+/// foods the reference database knows are filled in and marked as estimates.
+enum Importer {
+    static var endpoint: URL {
+        let base = UserDefaults.standard.string(forKey: "fitflow.site") ?? "https://davidfit.netlify.app"
+        return URL(string: base.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + "/api/parse")!
+    }
+
+    struct File { var data: Data; var mediaType: String }
+
+    enum ImportError: LocalizedError {
+        case server(String)
+        case noAI
+        var errorDescription: String? {
+            switch self {
+            case .server(let m): return m
+            case .noAI: return "הייבוא החכם עוד לא מחובר באתר (חסר מפתח Claude API בשרת). אפשר להזין ידנית בינתיים."
+            }
+        }
+    }
+
+    private static func call(kind: String, text: String?, file: File?) async throws -> [String: Any] {
+        var body: [String: Any] = ["kind": kind]
+        if let text, !text.isEmpty { body["text"] = text }
+        if let file { body["file"] = ["data": file.data.base64EncodedString(), "media_type": file.mediaType] }
+        var req = URLRequest(url: endpoint, timeoutInterval: 120)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try JSONSerialization.data(withJSONObject: body)
+        let (data, resp) = try await URLSession.shared.data(for: req)
+        let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+        let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
+        if code == 501 { throw ImportError.noAI }
+        guard (200..<300).contains(code) else { throw ImportError.server(json["error"] as? String ?? "שגיאה \(code)") }
+        return json
+    }
+
+    private static func num(_ v: Any?) -> Double? { (v as? NSNumber)?.doubleValue ?? (v as? String).flatMap(Double.init) }
+
+    /// Fills one food: stated values first, then the reference database, else "missing".
+    static func fillFood(name: String, quantity: Double, unit: String, grams: Double?, stated: Macros?) -> DraftFood {
+        let g = grams ?? (unit == "g" || unit == "ml" ? quantity : nil)
+        if let stated { return DraftFood(name: name, quantity: quantity, unit: unit, grams: g, macros: stated, source: .user) }
+        if let ref = Library.shared.matchReference(name) {
+            let grams = g ?? ((unit == "unit" || unit == "slice") ? ref.unit_grams.map { $0 * quantity } : nil)
+            if let grams { return DraftFood(name: name, quantity: quantity, unit: unit, grams: grams, macros: ref.macros(grams: grams), source: .usda) }
+        }
+        return DraftFood(name: name, quantity: quantity, unit: unit, grams: g, macros: Macros(), source: .missing)
+    }
+
+    static func importMenu(text: String?, file: File?) async throws -> (meals: [DraftMeal], notes: [String]) {
+        let json = try await call(kind: "menu", text: text, file: file)
+        var snack = 0
+        let meals = (json["meals"] as? [[String: Any]] ?? []).map { m -> DraftMeal in
+            let name = m["name"] as? String ?? "ארוחה"
+            var time = (m["time"] as? String) ?? ""
+            if time.range(of: #"^\d{1,2}:\d{2}$"#, options: .regularExpression) != nil { time = time.count == 4 ? "0" + time : time } else {
+                if name.contains("בוקר") { time = "07:30" } else if name.contains("צהר") { time = "13:30" } else if name.contains("ערב") { time = "20:00" }
+                else { snack += 1; time = snack == 1 ? "10:30" : "16:30" }
+            }
+            let items = (m["items"] as? [[String: Any]] ?? []).map { f -> DraftFood in
+                let kcal = num(f["calories"]), p = num(f["protein_g"])
+                let stated = (kcal != nil || p != nil) ? Macros(calories: kcal ?? 0, protein_g: p ?? 0, carbs_g: num(f["carbs_g"]) ?? 0, fat_g: num(f["fat_g"]) ?? 0) : nil
+                return fillFood(name: f["name"] as? String ?? "", quantity: num(f["quantity"]) ?? 1, unit: f["unit"] as? String ?? "unit",
+                                grams: num(f["grams"]), stated: stated)
+            }
+            return DraftMeal(name: name, time: time, items: items)
+        }
+        return (meals, notesOf(json))
+    }
+
+    static func importWorkout(text: String?, file: File?, library: [Exercise]) async throws -> (days: [DraftDay], notes: [String]) {
+        let json = try await call(kind: "workout", text: text, file: file)
+        let days = (json["days"] as? [[String: Any]] ?? []).map { d -> DraftDay in
+            let exercises = (d["exercises"] as? [[String: Any]] ?? []).map { e -> DraftExercise in
+                let name = e["name"] as? String ?? ""
+                let en = e["name_en"] as? String ?? ""
+                let match = Library.matchExercise(name, in: library) ?? (en.isEmpty ? nil : Library.matchExercise(en, in: library))
+                let reps: String = (e["reps"] as? String) ?? (num(e["reps"]).map { String(Int($0)) } ?? "10")
+                return DraftExercise(name: name, exercise_id: match?.id, sets: Int(num(e["sets"]) ?? 3), reps: reps,
+                                     weight_kg: num(e["weight_kg"]), rest_sec: Int(num(e["rest_sec"]) ?? 90))
+            }
+            let muscles = Array(Set(exercises.flatMap { ex in library.first { $0.id == ex.exercise_id }?.primary ?? [] }))
+            return DraftDay(name: d["name"] as? String ?? "אימון", weekday: (num(d["weekday"])).map { Int($0) }, time: d["time"] as? String,
+                            is_rest: d["is_rest"] as? Bool ?? false, muscle_groups: muscles, exercises: exercises)
+        }
+        return (days, notesOf(json))
+    }
+
+    private static func notesOf(_ json: [String: Any]) -> [String] {
+        if let a = json["notes"] as? [String] { return a }
+        if let s = json["notes"] as? String, !s.isEmpty { return [s] }
+        return []
+    }
+}
+
+/// Packaged products by name or barcode (crowd-sourced label data, shown as an estimate to verify).
+enum OpenFoodFacts {
+    static func search(_ q: String) async throws -> [CatalogFood] {
+        let fields = "code,product_name,product_name_he,brands,nutriments"
+        let trimmed = q.trimmingCharacters(in: .whitespaces)
+        let isBarcode = trimmed.range(of: #"^\d{8,14}$"#, options: .regularExpression) != nil
+        var comps: URLComponents
+        if isBarcode {
+            comps = URLComponents(string: "https://world.openfoodfacts.org/api/v2/product/\(trimmed).json")!
+            comps.queryItems = [URLQueryItem(name: "fields", value: fields)]
+        } else {
+            comps = URLComponents(string: "https://world.openfoodfacts.org/cgi/search.pl")!
+            comps.queryItems = [URLQueryItem(name: "search_terms", value: trimmed), URLQueryItem(name: "search_simple", value: "1"),
+                                URLQueryItem(name: "action", value: "process"), URLQueryItem(name: "json", value: "1"),
+                                URLQueryItem(name: "page_size", value: "20"), URLQueryItem(name: "fields", value: fields)]
+        }
+        var req = URLRequest(url: comps.url!)
+        req.setValue("FITFLOW-iOS/1.0", forHTTPHeaderField: "User-Agent")
+        let (data, _) = try await URLSession.shared.data(for: req)
+        let json = (try JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
+        let products: [[String: Any]] = isBarcode ? ((json["product"] as? [String: Any]).map { [$0] } ?? []) : (json["products"] as? [[String: Any]] ?? [])
+        return products.compactMap { p in
+            let n = p["nutriments"] as? [String: Any] ?? [:]
+            func v(_ k: String) -> Double? { (n[k] as? NSNumber)?.doubleValue }
+            guard let kcal = v("energy-kcal_100g") ?? v("energy_100g").map({ $0 / 4.184 }), let prot = v("proteins_100g") else { return nil }
+            let code = p["code"] as? String ?? ""
+            let name = (p["product_name_he"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? (p["product_name"] as? String) ?? "מוצר ללא שם"
+            return CatalogFood(id: "off_\(code)", user_id: "", name: name, brand: p["brands"] as? String, barcode: code.isEmpty ? nil : code,
+                               kcal_100g: kcal.round1, protein_100g: prot.round1, carbs_100g: (v("carbohydrates_100g") ?? 0).round1,
+                               fat_100g: (v("fat_100g") ?? 0).round1, unit_grams: nil, source: .openfoodfacts, source_ref: "openfoodfacts.org/product/\(code)")
+        }
+    }
+}
