@@ -52,7 +52,7 @@ final class AppStore {
         do {
             data = try await backend.loadAll()
             phase = .ready
-            logQueuedWater()
+            applyWidgetActions()
             scheduleAfterChange()
         } catch {
             if case BackendError.http(let code, _) = error, code == 401 || code == 403 {

@@ -29,6 +29,13 @@ struct ReminderPrefs: Codable, Equatable {
     var weigh_in_weekday: Int = 5
     var weigh_in_time: HHMM = "07:00"
     var photo_every_days: Int = 14
+    /// Meal reminders: how many minutes before the meal (0 = at its time), and a second
+    /// "did you eat?" reminder this many minutes after it if it was not marked (0 = off).
+    var meal_lead_min: Int = 0
+    var meal_followup_min: Int = 30
+
+    /// Per-meal switch, stored as enabled["meal:<id>"].
+    func mealOn(_ id: ID) -> Bool { isOn("meal") && (enabled["meal:\(id)"] ?? true) }
 
     func isOn(_ type: String) -> Bool { enabled[type] ?? true }
 
@@ -45,6 +52,8 @@ struct ReminderPrefs: Codable, Equatable {
         weigh_in_weekday = try c.decodeIfPresent(Int.self, forKey: .weigh_in_weekday) ?? d.weigh_in_weekday
         weigh_in_time = try c.decodeIfPresent(String.self, forKey: .weigh_in_time) ?? d.weigh_in_time
         photo_every_days = try c.decodeIfPresent(Int.self, forKey: .photo_every_days) ?? d.photo_every_days
+        meal_lead_min = try c.decodeIfPresent(Int.self, forKey: .meal_lead_min) ?? d.meal_lead_min
+        meal_followup_min = try c.decodeIfPresent(Int.self, forKey: .meal_followup_min) ?? d.meal_followup_min
     }
 }
 

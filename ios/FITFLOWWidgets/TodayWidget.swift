@@ -20,7 +20,7 @@ struct TodayProvider: TimelineProvider {
         let today = WidgetSummary.dayKey(now)
         var summary = WidgetSummary.load()
         if let s = summary, s.date != today { summary = s.freshDay(today) }
-        summary = summary?.withQueuedWater()
+        summary = summary?.withQueuedActions()
 
         var entries = [TodayEntry(date: now, summary: summary)]
         let startOfDay = cal.startOfDay(for: now)
@@ -59,6 +59,11 @@ struct FITFLOWWidgetsBundle: WidgetBundle {
         StepsWeekWidget()
         HeartWidget()
         WaterWidget()
+        WorkoutWidget()
+        MealWidget()
+        CoachWidget()
+        ScanWidget()
+        if #available(iOS 18.0, *) { ScanControl() }
     }
 }
 

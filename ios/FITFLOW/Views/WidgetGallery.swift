@@ -5,6 +5,7 @@ import SwiftUI
 struct WidgetGallery: View {
     private let s = ProcessInfo.processInfo.arguments.contains("-widgetSample") ? .sample : (WidgetSummary.load() ?? .sample)
     private let h = ProcessInfo.processInfo.arguments.contains("-widgetSample") ? .sample : (WidgetHealth.load() ?? .sample)
+    private var rest: WidgetSummary { var r = s; r.restUntil = Date().addingTimeInterval(75); return r }
     private var next: WidgetSummary.MealSlot? { TodayEntry(date: Date(), summary: s).nextMeal }
 
     var body: some View {
@@ -25,6 +26,24 @@ struct WidgetGallery: View {
                         .padding(8).background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 18))
                 }
                 InlineView(s: s).padding(10).background(.white.opacity(0.12), in: Capsule())
+                }
+                Text("אימון, תפריט, מאמן וסריקה").font(.system(size: 18, weight: .semibold)).padding(.top, 8)
+                tile(WorkoutMediumView(s: rest), w: 364, h: 170)
+                HStack(spacing: 20) {
+                    tile(WorkoutSmallView(s: s), w: 170, h: 170)
+                    tile(MealSmallView(s: s), w: 170, h: 170)
+                }
+                tile(MealMediumView(s: s), w: 364, h: 170)
+                tile(CoachMediumView(s: s), w: 364, h: 170)
+                HStack(spacing: 20) {
+                    tile(CoachSmallView(s: s), w: 170, h: 170)
+                    tile(ScanSmallView(), w: 170, h: 170)
+                }
+                HStack(spacing: 14) {
+                    ScanCircularView().frame(width: 72, height: 72)
+                        .padding(8).background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 18))
+                    WorkoutRectangularView(s: rest).frame(width: 172, height: 72)
+                        .padding(8).background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 18))
                 }
                 Text("מים").font(.system(size: 18, weight: .semibold)).padding(.top, 8)
                 HStack(spacing: 20) {

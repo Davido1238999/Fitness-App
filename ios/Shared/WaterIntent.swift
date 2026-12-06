@@ -57,8 +57,7 @@ struct AddWaterIntent: AppIntent {
 
     func perform() async throws -> some IntentResult {
         WaterQueue.add(max(50, min(ml, 2000)))
-        WidgetCenter.shared.reloadTimelines(ofKind: WaterQueue.kind)
-        WidgetCenter.shared.reloadTimelines(ofKind: WidgetSummary.kind)
+        WidgetActionQueue.reloadWidgets()
         return .result()
     }
 }

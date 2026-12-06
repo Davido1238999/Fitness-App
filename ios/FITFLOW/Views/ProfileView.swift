@@ -44,6 +44,9 @@ struct ProfileView: View {
                             Text("–")
                             timePicker(p.reminder_prefs.quiet_end) { v in app.updateProfile { $0.reminder_prefs.quiet_end = v } }
                         }
+                        NavigationLink { MealRemindersView() } label: {
+                            Label("תזכורות ארוחות ושעות", systemImage: "fork.knife.circle")
+                        }
                         Picker("שקילה ביום", selection: Binding(get: { p.reminder_prefs.weigh_in_weekday }, set: { v in app.updateProfile { $0.reminder_prefs.weigh_in_weekday = v } })) {
                             ForEach(0..<7, id: \.self) { Text(Clock.weekdaysHe[$0]).tag($0) }
                         }

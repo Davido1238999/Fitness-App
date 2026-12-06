@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 @main
 struct FitflowApp: App {
@@ -8,6 +9,8 @@ struct FitflowApp: App {
     init() {
         // Registered at every launch, including the background launches HealthKit makes for new samples.
         Health.shared.startBackgroundUpdates()
+        UNUserNotificationCenter.current().delegate = NotificationHandler.shared
+        Notifications.registerCategories()
     }
 
     /// Debug builds only: `-paywallPreview` / `-mealPhotoPreview` open straight onto that screen, for screenshots.
@@ -17,6 +20,7 @@ struct FitflowApp: App {
         else if ProcessInfo.processInfo.arguments.contains("-mealPhotoPreview") { MealPhotoSheet { _ in } }
         else if ProcessInfo.processInfo.arguments.contains("-coachPreview") { CoachView().onAppear { CoachStore.shared.loadDemo() } }
         else if ProcessInfo.processInfo.arguments.contains("-coachIntroPreview") { CoachView() }
+        else if ProcessInfo.processInfo.arguments.contains("-mealRemindersPreview") { RemindersPreview() }
         else if ProcessInfo.processInfo.arguments.contains("-widgetPreview") { WidgetGallery() }
         else if ProcessInfo.processInfo.arguments.contains("-healthPreview") { NavigationStack { HealthDashboard(preview: .sample) } }
         else { RootView() }
@@ -35,9 +39,12 @@ struct FitflowApp: App {
                 .tint(Theme.lime)
                 .task { await app.start() }
                 .task { await Subscriptions.shared.start() }
+                .onReceive(NotificationCenter.default.publisher(for: NotificationHandler.applyNow)) { _ in
+                    if app.phase == .ready { app.applyWidgetActions() }
+                }
                 .onChange(of: phase) { _, p in
                     if p == .background, app.phase == .ready { WidgetBridge.update(app.data) }
-                    if p == .active, app.phase == .ready { app.logQueuedWater() }
+                    if p == .active, app.phase == .ready { app.applyWidgetActions() }
                     if p == .active, app.phase == .ready {
                         Task {
                             await app.reload()
@@ -103,6 +110,31 @@ struct MainTabs: View {
     @State private var tab = 0
     @State private var showLive = false
     @State private var showPaywall = false
+    @State private var quickAdd: String?     // scan | photo, opened from a widget
+    @Environment(\.scenePhase) private var scenePhase
+
+    /// Opens the screen a widget button asked for (PendingRoute, set by OpenFitflowIntent).
+    private func followWidgetRoute() {
+        guard let route = PendingRoute.take() else { return }
+        app.applyWidgetActions()
+        switch route {
+        case "workout":
+            if app.data.openSession == nil { app.startWorkout(app.data.workoutFor(Clock.today())) }
+            showLive = true
+        case "meals": tab = 1
+        case "scan", "photo": tab = 1; quickAdd = route
+        case "coach": tab = 2
+        case "coach:checkin":
+            tab = 2
+            Task { await CoachStore.shared.checkin(app: app) }
+        default:
+            if route.hasPrefix("coach:ask:") {
+                tab = 2
+                let q = String(route.dropFirst("coach:ask:".count))
+                Task { await CoachStore.shared.send(q, app: app) }
+            }
+        }
+    }
 
     var body: some View {
         TabView(selection: $tab) {
@@ -114,6 +146,12 @@ struct MainTabs: View {
         }
         .fullScreenCover(isPresented: $showLive) { LiveWorkoutView() }
         .sheet(isPresented: $showPaywall) { PaywallView() }
+        .sheet(isPresented: Binding(get: { quickAdd != nil }, set: { if !$0 { quickAdd = nil } })) {
+            FoodPickerSheet(title: "מה אכלת?", onPick: { app.logExtraFood($0) }, startWith: quickAdd)
+        }
+        .onAppear(perform: followWidgetRoute)
+        .onReceive(NotificationCenter.default.publisher(for: PendingRoute.notification)) { _ in followWidgetRoute() }
+        .onChange(of: scenePhase) { _, p in if p == .active { followWidgetRoute() } }
         .task {
             // Offer the free trial once, right after onboarding.
             if !Subscriptions.shared.isPro && !UserDefaults.standard.bool(forKey: "fitflow.paywallOffered") {

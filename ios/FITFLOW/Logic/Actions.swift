@@ -143,6 +143,33 @@ extension AppStore {
         WidgetBridge.update(data)
     }
 
+    /// Applies what was tapped in the widgets: water, meals eaten or skipped, and sets done.
+    func applyWidgetActions() {
+        logQueuedWater()
+        let actions = WidgetActionQueue.drain()
+        guard !actions.isEmpty else { return }
+        var sets = 0
+        for a in actions {
+            switch a.kind {
+            case "meal_eaten", "meal_skipped":
+                guard let meal = data.mealsFor(a.date).first(where: { $0.id == a.id }) else { continue }
+                if a.kind == "meal_eaten" { markMealEaten(meal, date: a.date) } else { skipMeal(meal, date: a.date) }
+            case "set_done":
+                guard let row = data.workout_day_exercises.first(where: { $0.id == a.id }) else { continue }
+                let day = data.workout_days.first { $0.id == row.workout_day_id }
+                let session = startWorkout(day)
+                let index = data.workout_sets.filter { $0.session_id == session.id && $0.exercise_id == row.exercise_id }.count
+                let reps = Int(row.reps.split(whereSeparator: { !$0.isNumber }).first ?? "") ?? 8
+                let lastWeight = data.workout_sets.filter { $0.exercise_id == row.exercise_id }.max { $0.completed_at < $1.completed_at }?.weight_kg
+                logSet(session: session.id, exercise: row.exercise_id, index: index, reps: reps, weight: row.weight_kg ?? lastWeight ?? 0)
+                sets += 1
+            default: break
+            }
+        }
+        if sets > 0 { show(.success, sets == 1 ? "סט אחד מהווידג'ט נרשם באימון" : "\(sets) סטים מהווידג'ט נרשמו באימון") }
+        WidgetBridge.update(data)
+    }
+
     func setHabit(_ habit: String, value: Double, date: ISODate = Clock.today(), source: String = "manual") {
         let prev = data.daily_habits.first { $0.date == date && $0.habit == habit }
         upsert(\.daily_habits, .daily_habits, DailyHabit(id: prev?.id ?? newID(), user_id: userId, date: date, habit: habit, value: value, source: source))

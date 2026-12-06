@@ -8,6 +8,9 @@ struct FoodPickerSheet: View {
     @Environment(\.dismiss) private var dismiss
     var title: String
     var onPick: (LoggedItem) -> Void
+    /// "scan" or "photo": opens the barcode scanner or meal photo at once (from a widget).
+    var startWith: String? = nil
+    @State private var started = false
 
     @State private var query = ""
     @State private var online: [CatalogFood] = []
@@ -137,6 +140,13 @@ struct FoodPickerSheet: View {
             }
             .sheet(isPresented: $showScanner) {
                 BarcodeScannerSheet { code in query = code }
+            }
+            .task {
+                guard !started, let startWith else { return }
+                started = true
+                try? await Task.sleep(for: .milliseconds(350))
+                if startWith == "scan" { if isPro { showScanner = true } else { paywall = .barcode } }
+                if startWith == "photo" { if isPro { showMealPhoto = true } else { paywall = .mealPhoto } }
             }
         }
     }
