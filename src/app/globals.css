@@ -26,6 +26,19 @@
   --color-water: #53d3ea;
   --color-danger: #ff5d5d;
 
+  /* Admin console (/admin): graphite + crimson */
+  --color-a-bg: #0b0b0d;
+  --color-a-card: #141417;
+  --color-a-raised: #1c1c21;
+  --color-a-line: #2a2a31;
+  --color-a-fg2: #a1a1aa;
+  --color-a-fg3: #6b6b75;
+  --color-crimson: #e0303f;
+  --color-crimson-deep: #8c0f1a;
+  --color-a-ok: #34c759;
+  --color-a-warn: #ffb020;
+  --color-crimson-soft: #ff7480;
+
   --font-sans: var(--font-plex), system-ui, sans-serif;
   --font-display: var(--font-numerals), var(--font-plex), sans-serif;
 
@@ -134,4 +147,50 @@ input[type="number"] {
   textarea {
     font-size: 16px;
   }
+}
+
+/* ── Admin console (/admin): graphite + crimson. Scoped so the public site keeps its lime. */
+.admin {
+  background: var(--color-a-bg);
+  color: #fff;
+  color-scheme: dark;
+}
+.admin :focus-visible {
+  outline-color: var(--color-crimson);
+}
+.admin input:focus-visible,
+.admin select:focus-visible,
+.admin textarea:focus-visible {
+  outline: none;
+}
+/* Scroll areas contain their absolutely positioned children (e.g. sr-only labels in RTL tables),
+   so they cannot widen the page on phones. */
+.admin .overflow-x-auto,
+.admin .overflow-auto {
+  position: relative;
+}
+.admin dialog {
+  color: #fff;
+}
+.admin dialog::backdrop {
+  background: rgb(0 0 0 / 0.65);
+}
+.admin dialog[open] {
+  animation: admin-pop 160ms var(--ease-out-soft);
+}
+@keyframes admin-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+.admin details > summary {
+  list-style: none;
+}
+.admin details > summary::-webkit-details-marker {
+  display: none;
+}
+.admin input[type="checkbox"],
+.admin input[type="radio"] {
+  accent-color: var(--color-crimson);
 }
