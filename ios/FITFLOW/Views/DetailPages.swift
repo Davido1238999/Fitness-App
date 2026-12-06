@@ -415,6 +415,8 @@ struct DebugPage: View {
             case "water": WaterDetailView(date: Clock.today())
             case "habit": HabitDetailView(key: "steps", name: "צעדים", icon: "figure.walk", date: Clock.today())
             case "history": TrainingLogView()
+            case "habits": HabitsView()
+            case "focus": FocusPicker()
             case "timeline":
                 ScrollView { VStack(spacing: 12) {
                     ForEach(Schedule.timeline(app.data, date: Clock.today())) { it in

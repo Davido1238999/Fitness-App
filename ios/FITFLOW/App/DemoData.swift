@@ -6,6 +6,7 @@ import Foundation
 @MainActor
 enum DemoData {
     static func seedIfNeeded(_ app: AppStore) {
+        seedHabits(app)
         guard ProcessInfo.processInfo.arguments.contains("-demoData"), app.data.activeNutritionPlan == nil else { return }
         if app.profile == nil { app.createProfile(name: "דוד") }
         app.updateProfile { p in
@@ -42,6 +43,20 @@ enum DemoData {
         if let breakfast = app.data.mealsFor(Clock.today()).first { app.markMealEaten(breakfast) }
         app.addWater(750)
         app.toast = nil
+    }
+
+    /// Two weeks of habit history, so the consistency board has something to show.
+    static func seedHabits(_ app: AppStore) {
+        guard ProcessInfo.processInfo.arguments.contains("-demoData"), app.profile != nil,
+              !app.data.daily_habits.contains(where: { $0.habit == "veggies" }) else { return }
+        let veg: [Double] = [5, 3, 5, 6, 2, 5, 5, 4, 5, 5, 1, 5, 6, 2]
+        let steps: [Double] = [9100, 6400, 8300, 10200, 4100, 8800, 9500, 7200, 8100, 12000, 3000, 8600, 9900, 5200]
+        for i in 0..<14 {
+            let d = Clock.addDays(Clock.today(), -13 + i)
+            app.setHabit("veggies", value: veg[i], date: d)
+            app.setHabit("steps", value: steps[i], date: d)
+            if i % 3 != 1 { app.setHabit("stretch", value: 1, date: d) }
+        }
     }
 }
 #endif
