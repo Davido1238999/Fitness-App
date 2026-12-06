@@ -10,6 +10,7 @@ struct HomeView: View {
     @State private var mealDetail: Meal?
     @State private var showExtra = false
     @State private var workoutDetail: ID?
+    @AppStorage(WeeklyReview.seenKey) private var weeklySeen = ""
 
     var body: some View {
         let items = Schedule.timeline(app.data, date: date)
@@ -45,9 +46,10 @@ struct HomeView: View {
                         .buttonStyle(.plain)
                     }
                     NavigationLink { RingsDetailView(date: date) } label: { DailyRings(date: date) }.buttonStyle(.plain)
+                    if date == Clock.today() { WeeklyHomeSlot(placement: .top) }
                     if date == Clock.today() { SmokeHomeCard() }
                     NavigationLink { NutritionDayView(date: date) } label: { NutritionSummary(date: date) }.buttonStyle(.plain)
-                    if date == Clock.today() && CoachStore.shared.checkinDue { CoachTeaser(onTap: openCoach) }
+                    if date == Clock.today() && CoachStore.shared.checkinDue && !weeklyProminent { CoachTeaser(onTap: openCoach) }
                     if !resched.proposals.isEmpty || resched.note != nil {
                         RescheduleCard(date: date, proposals: resched.proposals, note: resched.note)
                     }
@@ -63,6 +65,7 @@ struct HomeView: View {
                     WaterCard(date: date)
                     if date == Clock.today() { HomeSupplementsCard() }
                     HomeHabitsCard(date: date)
+                    if date == Clock.today() { WeeklyHomeSlot(placement: .bottom) }
                 }
                 .padding(16)
             }
@@ -102,6 +105,14 @@ struct HomeView: View {
             Button { date = Clock.addDays(date, 1) } label: { Image(systemName: "chevron.left") }.buttonStyle(CircleIconStyle())
                 .accessibilityLabel("יום הבא")
         }
+    }
+
+    /// The fresh weekly summary takes the coach teaser's place, only when the card actually shows (same window,
+    /// seen flag and non-empty check as WeeklyHomeSlot).
+    private var weeklyProminent: Bool {
+        let latest = WeekRange.latestFinished()
+        return WeeklyHomeSlot.isProminentWindow(latest: latest, seen: weeklySeen)
+            && WeeklyReview.stats(WeekInputs.live(app), week: latest).activeDays > 0
     }
 
     private var greeting: String {
@@ -425,5 +436,32 @@ private struct CoachTeaser: View {
             .overlay(RoundedRectangle(cornerRadius: Theme.rCard, style: .continuous).stroke(Theme.lime.opacity(0.25)))
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// The weekly summary card on Home: prominent under the rings on Saturday evening and Sunday
+/// until it is opened, compact at the bottom otherwise. Hidden when the week has no data.
+private struct WeeklyHomeSlot: View {
+    @Environment(AppStore.self) private var app
+    let placement: Placement
+    enum Placement { case top, bottom }
+
+    @AppStorage(WeeklyReview.seenKey) private var seen = ""
+
+    static func isProminentWindow(latest: WeekRange, seen: String) -> Bool {
+        let today = Clock.today()
+        let window = Clock.weekday(today) == 0 || (Clock.weekday(today) == 6 && Clock.nowMinutes() >= 19 * 60)
+        return window && seen != latest.start
+    }
+
+    var body: some View {
+        let latest = WeekRange.latestFinished()
+        let prominent = Self.isProminentWindow(latest: latest, seen: seen)
+        if (placement == .top) == prominent {
+            let r = WeeklyReview.build(WeekInputs.live(app), week: latest)
+            if r.quality != .empty {
+                NavigationLink { WeeklyReviewView() } label: { WeeklyHomeCard(report: r, prominent: prominent) }.buttonStyle(.plain)
+            }
+        }
     }
 }

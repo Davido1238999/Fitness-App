@@ -152,7 +152,7 @@ enum Labels {
     ]
     static let experience: [String: String] = ["beginner": "מתחיל", "intermediate": "בינוני", "advanced": "מתקדם"]
     static let reminder: [String: String] = [
-        "meal": "ארוחות", "workout": "אימונים", "water": "שתייה", "rest": "מנוחה ושינה", "weigh_in": "שקילה", "photo": "תמונת התקדמות",
+        "meal": "ארוחות", "workout": "אימונים", "water": "שתייה", "rest": "מנוחה ושינה", "weigh_in": "שקילה", "photo": "תמונת התקדמות", "weekly": "סיכום שבועי",
     ]
     static let units: [(String, String)] = [("g", "גרם"), ("ml", "מ״ל"), ("unit", "יח׳"), ("slice", "פרוסה"), ("tbsp", "כף"), ("tsp", "כפית"), ("cup", "כוס")]
     static func unit(_ u: String) -> String { units.first { $0.0 == u }?.1 ?? u }

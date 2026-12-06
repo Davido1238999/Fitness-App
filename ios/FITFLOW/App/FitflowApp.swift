@@ -15,6 +15,8 @@ struct FitflowApp: App {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-progressionDump") { PlanBuilder.dump() }
         if ProcessInfo.processInfo.arguments.contains("-smokeSample") { SmokeStore.state = .sample }
+        if ProcessInfo.processInfo.arguments.contains("-weeklySelfTest") { WeeklyReviewDebug.selfTest() }
+        if ProcessInfo.processInfo.arguments.contains("-weeklyUnseen") { UserDefaults.standard.removeObject(forKey: WeeklyReview.seenKey) }
         #endif
     }
 
@@ -127,6 +129,7 @@ struct MainTabs: View {
     @State private var showLive = false
     @State private var showPaywall = false
     @State private var showSupps = false
+    @State private var showWeekly = false
     @State private var quickAdd: String?     // scan | photo, opened from a widget
     @Environment(\.scenePhase) private var scenePhase
 
@@ -140,13 +143,27 @@ struct MainTabs: View {
             showLive = true
         case "meals": tab = 1
         case "scan", "photo": tab = 1; quickAdd = route
-        case "coach": tab = 2
+        case "coach": showWeekly = false; tab = 2
         case "supplements": showSupps = true
+        case "weekly":
+            // Not over a live workout or its summary: keep the route until that screen closes.
+            if showLive || app.finishedSession != nil { PendingRoute.set(route); return }
+            tab = 0
+            let busy = showSupps || showPaywall || quickAdd != nil
+            showSupps = false; showPaywall = false; quickAdd = nil
+            if busy {
+                // Let the open sheet finish dismissing, or SwiftUI refuses the new one.
+                Task { try? await Task.sleep(for: .milliseconds(700)); showWeekly = true }
+            } else {
+                showWeekly = true
+            }
         case "coach:checkin":
+            showWeekly = false
             tab = 2
             Task { await CoachStore.shared.checkin(app: app) }
         default:
             if route.hasPrefix("coach:ask:") {
+                showWeekly = false
                 tab = 2
                 let q = String(route.dropFirst("coach:ask:".count))
                 Task { await CoachStore.shared.send(q, app: app) }
@@ -163,11 +180,14 @@ struct MainTabs: View {
             ProgressScreen().tabItem { Label("התקדמות", systemImage: "chart.line.uptrend.xyaxis") }.tag(4)
         }
         .fullScreenCover(isPresented: $showLive) { LiveWorkoutView() }
+        .onChange(of: showLive) { _, live in if !live { followWidgetRoute() } }
+        .onChange(of: app.finishedSession == nil) { _, closed in if closed { followWidgetRoute() } }
         .sheet(item: Binding(get: { app.finishedSession }, set: { app.finishedSession = $0 })) { ref in
             WorkoutSummaryView(sessionId: ref.id)
         }
         .sheet(isPresented: $showPaywall) { PaywallView() }
         .sheet(isPresented: $showSupps) { NavigationStack { SupplementsView() } }
+        .sheet(isPresented: $showWeekly) { NavigationStack { WeeklyReviewView(presentedAsSheet: true) } }
         .sheet(isPresented: Binding(get: { quickAdd != nil }, set: { if !$0 { quickAdd = nil } })) {
             FoodPickerSheet(title: "מה אכלת?", onPick: { app.logExtraFood($0) }, startWith: quickAdd)
         }
@@ -182,14 +202,31 @@ struct MainTabs: View {
                 showPaywall = true
             }
         }
+        #if DEBUG
         .task {
+            if ProcessInfo.processInfo.arguments.contains("-weeklyDump") {
+                try? await Task.sleep(for: .seconds(1))
+                WeeklyReviewDebug.dump(app)
+            }
+        }
+        #endif
+        .task {
+            #if DEBUG
+            // Debug: -skipNotifPrompt keeps the permission alert off screenshots.
+            if !ProcessInfo.processInfo.arguments.contains("-skipNotifPrompt") { _ = await Notifications.requestPermission() }
+            #else
             _ = await Notifications.requestPermission()
+            #endif
             await Notifications.reschedule(app.data)
             #if DEBUG
             if ProcessInfo.processInfo.arguments.contains("-notifDump") {
-                let ids = await UNUserNotificationCenter.current().pendingNotificationRequests().filter { $0.identifier.contains("supp") }
-                for r in ids { NSLog("NOTIF %@ | %@ | %@", r.identifier, r.content.title, r.content.categoryIdentifier) }
-                NSLog("NOTIF total supp=%d authorized=%d", ids.count, await Notifications.isAuthorized() ? 1 : 0)
+                let ids = await UNUserNotificationCenter.current().pendingNotificationRequests()
+                    .filter { $0.identifier.contains("supp") || $0.identifier.contains("weekly") }
+                for r in ids {
+                    let when = (r.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate().map { Clock.iso($0) } ?? "-"
+                    NSLog("NOTIF %@ | %@ | %@ | %@", r.identifier, r.content.title, r.content.categoryIdentifier, when)
+                }
+                NSLog("NOTIF total=%d authorized=%d", ids.count, await Notifications.isAuthorized() ? 1 : 0)
             }
             #endif
             await Health.shared.sync(into: app)

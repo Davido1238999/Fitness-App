@@ -28,6 +28,8 @@ enum Notifications {
     private struct Item {
         var date: Date; var id: String; var title: String; var body: String
         var mealId: ID? = nil; var suppId: String? = nil; var day: ISODate? = nil
+        /// Opens a screen when tapped (PendingRoute), e.g. "weekly".
+        var route: String? = nil
     }
 
     static let mealCategory = "MEAL"
@@ -136,7 +138,33 @@ enum Notifications {
             }
         }
 
-        for it in items.sorted(by: { $0.date < $1.date }).prefix(60) {
+        // The weekly summary: Saturday 21:00. Shabbat ends by about 20:50 at the latest in midsummer, so this is after it
+        // all year in Israel. It gets a slot of its own outside the cap.
+        var weekly: Item? = nil
+        if prefs.isOn("weekly") {
+            let today = Clock.today()
+            var sat = Clock.addDays(today, 6 - Clock.weekday(today))       // this week's Saturday (today when Saturday)
+            if Clock.at(sat, "21:00") <= now { sat = Clock.addDays(sat, 7) }
+            var at = Clock.at(sat, "21:00")
+            if quiet(at) {
+                let alt = Clock.minutes(prefs.quiet_start) - 30
+                at = alt >= 19 * 60 ? Clock.at(sat, Clock.hhmm(alt)) : .distantPast
+            }
+            // Only when the week being summarized has something in it. Rebuild runs after every change,
+            // so it appears as soon as there is data.
+            let ws = Clock.weekStart(sat)
+            let active = s.nutrition_logs.contains { $0.date >= ws && $0.status == "eaten" && !($0.notes ?? "").hasPrefix("supp:") }
+                || s.workout_sessions.contains { $0.date >= ws && $0.status == "completed" }
+                || s.water_logs.contains { $0.date >= ws }
+                || s.body_measurements.contains { $0.date >= ws }
+            if active && at > now {
+                weekly = Item(date: at, id: "plan-\(sat)-weekly", title: "הסיכום השבועי מוכן",
+                              body: "מה השתפר, מה היה קשה ומה כדאי לנסות בשבוע הבא.", route: "weekly")
+            }
+        }
+        let scheduled = Array(items.sorted { $0.date < $1.date }.prefix(weekly == nil ? 60 : 59)) + (weekly.map { [$0] } ?? [])
+
+        for it in scheduled {
             let c = UNMutableNotificationContent()
             c.title = it.title
             c.body = it.body
@@ -149,6 +177,8 @@ enum Notifications {
                 c.categoryIdentifier = mealCategory
                 c.userInfo = ["meal_id": mealId, "date": day]
                 c.interruptionLevel = .timeSensitive
+            } else if let route = it.route {
+                c.userInfo = ["route": route]
             }
             let comps = Clock.calendar.dateComponents([.year, .month, .day, .hour, .minute], from: it.date)
             try? await center.add(UNNotificationRequest(identifier: it.id, content: c, trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))
@@ -168,6 +198,11 @@ final class NotificationHandler: NSObject, UNUserNotificationCenterDelegate {
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         let info = response.notification.request.content.userInfo
+        if let route = info["route"] as? String {
+            PendingRoute.set(route)
+            await MainActor.run { NotificationCenter.default.post(name: PendingRoute.notification, object: nil) }
+            return
+        }
         if let suppId = info["supp_id"] as? String {
             switch response.actionIdentifier {
             case "TAKE": WidgetActionQueue.add("supp_taken", id: suppId)

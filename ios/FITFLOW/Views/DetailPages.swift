@@ -419,6 +419,9 @@ struct DebugPage: View {
             case "supps": SupplementsView()
             case "suppadd": SupplementPresets { _ in }
             case "focus": FocusPicker()
+            case "weekly": WeeklyReviewView()
+            case "weekly-prev": WeeklyReviewView(week: WeekRange.latestFinished().previous)
+            case "weekly-empty": WeeklyReviewView(week: WeekRange(start: Clock.addDays(WeekRange.latestFinished().start, -70)), enforceLowerBound: false)
             case "timeline":
                 ScrollView { VStack(spacing: 12) {
                     ForEach(Schedule.timeline(app.data, date: Clock.today())) { it in

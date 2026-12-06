@@ -11,6 +11,9 @@ struct ProgressScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     quickStats
+                    NavigationLink { WeeklyReviewView() } label: {
+                        WeeklyEntryCard(report: WeeklyReview.build(WeekInputs.live(app), week: WeekRange.latestFinished()))
+                    }.buttonStyle(.plain)
                     NavigationLink { HealthDashboard() } label: { HealthEntryCard() }.buttonStyle(.plain)
                     weightCard
                     caloriesCard
@@ -31,10 +34,7 @@ struct ProgressScreen: View {
         let from = Clock.addDays(Clock.today(), -6)
         let sessions = app.data.workout_sessions.filter { $0.status == "completed" && $0.date >= from }
         let ids = Set(sessions.map(\.id))
-        let minutes = sessions.reduce(0.0) { sum, s in
-            guard let a = Clock.parseISO(s.started_at), let b = s.ended_at.flatMap(Clock.parseISO) else { return sum }
-            return sum + b.timeIntervalSince(a) / 60
-        }
+        let minutes = WeeklyReview.trainingMinutes(sessions)
         let volume = app.data.workout_sets.filter { ids.contains($0.session_id) }.reduce(0.0) { $0 + $1.weight_kg * Double($1.reps) }
         let days = (0..<7).map { Clock.addDays(from, $0) }
         let eaten = days.map { app.data.consumed($0).calories }.filter { $0 > 0 }
@@ -43,7 +43,7 @@ struct ProgressScreen: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
                     StatTile(title: "אימונים", value: "\(sessions.count)", icon: "flame.fill", tint: Theme.lime)
-                    StatTile(title: "זמן אימון", value: "\(Int(minutes))", unit: "דק׳", icon: "stopwatch", tint: Theme.fg2)
+                    StatTile(title: "זמן אימון", value: "\(minutes)", unit: "דק׳", icon: "stopwatch", tint: Theme.fg2)
                     StatTile(title: "נפח כולל", value: Int(volume).formatted(), unit: "ק״ג", icon: "chart.line.uptrend.xyaxis", tint: Theme.good)
                     StatTile(title: "ממוצע ביום", value: eaten.isEmpty ? "—" : Int(eaten.reduce(0, +) / Double(eaten.count)).formatted(), unit: "קלוריות", icon: "fork.knife", tint: Theme.carbs)
                 }

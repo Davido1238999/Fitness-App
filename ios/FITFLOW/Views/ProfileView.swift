@@ -32,7 +32,7 @@ struct ProfileView: View {
                         Button("עריכת יעדים ומחשבון") { showTargets = true }
                     } header: { Text("יעדים יומיים") }
                     Section("תזכורות") {
-                        ForEach(["meal", "workout", "water", "rest", "weigh_in"], id: \.self) { k in
+                        ForEach(["meal", "workout", "water", "rest", "weigh_in", "weekly"], id: \.self) { k in
                             Toggle(Labels.reminder[k] ?? k, isOn: Binding(get: { p.reminder_prefs.isOn(k) }, set: { v in app.updateProfile { $0.reminder_prefs.enabled[k] = v } }))
                         }
                         Stepper("מים כל \(p.reminder_prefs.water_interval_min) דקות", value: Binding(get: { p.reminder_prefs.water_interval_min },

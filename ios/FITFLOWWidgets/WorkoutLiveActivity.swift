@@ -32,13 +32,25 @@ struct WorkoutLiveActivity: Widget {
                     WorkoutNow(state: s, compact: true).padding(.horizontal, 4)
                 }
             } compactLeading: {
-                Image(systemName: "dumbbell.fill").foregroundStyle(W.lime)
+                // Fixed size and a little inset, so the icon sits inside the island's curve.
+                Image(systemName: (s.restEnd ?? .distantPast) > Date() ? "timer" : "dumbbell.fill")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle((s.restEnd ?? .distantPast) > Date() ? W.carbs : W.lime)
+                    .frame(width: 22, height: 22)
+                    .padding(.leading, 6)
             } compactTrailing: {
-                if let end = s.restEnd, end > Date() {
-                    Text(timerInterval: Date()...end, countsDown: true).monospacedDigit().foregroundStyle(W.carbs).frame(maxWidth: 44)
-                } else {
-                    Text(a.startedAt, style: .timer).monospacedDigit().foregroundStyle(W.lime).frame(maxWidth: 50)
+                // Timer text is greedy: give it a fixed width and pin it to the trailing edge.
+                Group {
+                    if let end = s.restEnd, end > Date() {
+                        Text(timerInterval: Date()...end, countsDown: true, showsHours: false).foregroundStyle(W.carbs)
+                    } else {
+                        Text(timerInterval: a.startedAt...Date.distantFuture, countsDown: false, showsHours: false).foregroundStyle(W.lime)
+                    }
                 }
+                .font(.system(size: 14, weight: .semibold).monospacedDigit())
+                .multilineTextAlignment(.trailing)
+                .frame(width: 44, alignment: .trailing)
+                .padding(.trailing, 2)
             } minimal: {
                 if let end = s.restEnd, end > Date() {
                     Image(systemName: "timer").foregroundStyle(W.carbs)

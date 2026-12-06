@@ -22,7 +22,7 @@ protocol OwnedRow: Row {
 // MARK: - Profile
 
 struct ReminderPrefs: Codable, Equatable {
-    var enabled: [String: Bool] = ["meal": true, "workout": true, "water": true, "rest": true, "weigh_in": true, "photo": true]
+    var enabled: [String: Bool] = ["meal": true, "workout": true, "water": true, "rest": true, "weigh_in": true, "photo": true, "weekly": true]
     var quiet_start: HHMM = "23:00"
     var quiet_end: HHMM = "06:30"
     var water_interval_min: Int = 120
