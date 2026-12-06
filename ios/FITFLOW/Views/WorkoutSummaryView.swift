@@ -26,7 +26,7 @@ struct WorkoutSummaryView: View {
                 }
                 Confetti().allowsHitTesting(false)
             }
-            .background(Theme.bg)
+            .background(ScreenBackground())
             .safeAreaInset(edge: .bottom) {
                 HStack(spacing: 10) {
                     if let shareImage {

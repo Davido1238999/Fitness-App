@@ -8,27 +8,46 @@ extension Color {
     }
 }
 
-/// Same tokens as the website (src/app/globals.css).
+/// Graphite and crimson: near-black screens with a red glow at the top, graphite cards,
+/// one crimson accent for "do this / current", and green only for "done".
 enum Theme {
-    static let bg = Color(hex: 0x000000)
-    static let s1 = Color(hex: 0x131416)
-    static let s2 = Color(hex: 0x1b1c1f)
-    static let s3 = Color(hex: 0x25272b)
-    static let line = Color(hex: 0x2a2c31)
-    static let fg = Color(hex: 0xf3f4ef)
-    static let fg2 = Color(hex: 0xa6a9b0)
-    static let fg3 = Color(hex: 0x6f727a)
-    static let lime = Color(hex: 0xc8f542)
-    static let limeInk = Color(hex: 0x0e1400)
-    static let protein = Color(hex: 0x7dc4ff)
-    static let carbs = Color(hex: 0xf4b942)
-    static let fat = Color(hex: 0xff8169)
-    static let water = Color(hex: 0x53d3ea)
-    static let danger = Color(hex: 0xff5d5d)
-    static let dangerPressed = Color(hex: 0xb83a3a)
+    static let bg = Color(hex: 0x0b0b0c)
+    static let s1 = Color(hex: 0x18181a)
+    static let s2 = Color(hex: 0x212124)
+    static let s3 = Color(hex: 0x2b2b2f)
+    static let line = Color(hex: 0x2e2e33)
+    static let fg = Color(hex: 0xf5f5f5)
+    static let fg2 = Color(hex: 0xa1a1a8)
+    static let fg3 = Color(hex: 0x6a6a72)
+    /// The accent (crimson). Named `lime` from the first palette; it is the brand colour.
+    static let lime = Color(hex: 0xe0303f)
+    static let accentDeep = Color(hex: 0x8c0f1a)
+    /// Text and icons on the accent.
+    static let limeInk = Color.white
+    /// Completed, on target.
+    static let good = Color(hex: 0x30c46b)
+    static let protein = Color(hex: 0x6fb6ff)
+    static let carbs = Color(hex: 0xf5b13d)
+    static let fat = Color(hex: 0xff8a3d)
+    static let water = Color(hex: 0x4fd1e8)
+    static let danger = Color(hex: 0xff453a)
+    static let dangerPressed = Color(hex: 0xa3121d)
 
-    static let rCard: CGFloat = 20
-    static let rControl: CGFloat = 12
+    static let rCard: CGFloat = 22
+    static let rControl: CGFloat = 14
+}
+
+/// Screen background: near black, with a deep red glow from the top.
+struct ScreenBackground: View {
+    var body: some View {
+        ZStack {
+            Theme.bg
+            RadialGradient(colors: [Theme.accentDeep.opacity(0.55), Theme.accentDeep.opacity(0.12), .clear],
+                           center: UnitPoint(x: 0.85, y: -0.05), startRadius: 0, endRadius: 520)
+            LinearGradient(colors: [.clear, Theme.bg.opacity(0.6)], startPoint: .center, endPoint: .bottom)
+        }
+        .ignoresSafeArea()
+    }
 }
 
 // MARK: - Containers
@@ -40,8 +59,10 @@ struct Card<Content: View>: View {
         VStack(alignment: .leading, spacing: 12) { content }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(padding)
-            .background(Theme.s1, in: RoundedRectangle(cornerRadius: Theme.rCard, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Theme.rCard, style: .continuous).stroke(Theme.line, lineWidth: 1))
+            .background(
+                LinearGradient(colors: [Theme.s2, Theme.s1], startPoint: .top, endPoint: .bottom),
+                in: RoundedRectangle(cornerRadius: Theme.rCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Theme.rCard, style: .continuous).stroke(Color.white.opacity(0.06), lineWidth: 1))
             .cardMotion()
     }
 }
@@ -111,9 +132,13 @@ struct PrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 16, weight: .semibold))
-            .frame(maxWidth: .infinity, minHeight: 48)
+            .frame(maxWidth: .infinity, minHeight: 50)
             .foregroundStyle(Theme.limeInk)
-            .background(Theme.lime.opacity(configuration.isPressed ? 0.8 : 1), in: RoundedRectangle(cornerRadius: Theme.rControl, style: .continuous))
+            .background(
+                LinearGradient(colors: [Theme.lime, Color(hex: 0xb81c2a)], startPoint: .top, endPoint: .bottom)
+                    .opacity(configuration.isPressed ? 0.8 : 1),
+                in: Capsule())
+            .shadow(color: Theme.lime.opacity(configuration.isPressed ? 0.1 : 0.35), radius: 14, y: 6)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.spring(duration: 0.25, bounce: 0.4), value: configuration.isPressed)
     }
@@ -127,10 +152,10 @@ struct SecondaryButtonStyle: ButtonStyle {
             .padding(.horizontal, 14)
             .frame(minHeight: 44)
             .foregroundStyle(tint)
-            .background(Theme.s2.opacity(configuration.isPressed ? 0.7 : 1), in: RoundedRectangle(cornerRadius: Theme.rControl, style: .continuous))
+            .background(Theme.s3.opacity(configuration.isPressed ? 0.6 : 0.9), in: Capsule())
+            .overlay(Capsule().stroke(Color.white.opacity(0.07), lineWidth: 1))
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.spring(duration: 0.25, bounce: 0.4), value: configuration.isPressed)
-            .overlay(RoundedRectangle(cornerRadius: Theme.rControl, style: .continuous).stroke(Theme.line, lineWidth: 1))
     }
 }
 
@@ -141,7 +166,7 @@ struct DangerButtonStyle: ButtonStyle {
             .font(.system(size: 16, weight: .semibold))
             .frame(maxWidth: .infinity, minHeight: 50)
             .foregroundStyle(.white.opacity(configuration.isPressed ? 0.85 : 1))
-            .background(configuration.isPressed ? Theme.dangerPressed : Theme.danger, in: RoundedRectangle(cornerRadius: Theme.rControl, style: .continuous))
+            .background(configuration.isPressed ? Theme.dangerPressed : Theme.danger, in: Capsule())
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.spring(duration: 0.25, bounce: 0.4), value: configuration.isPressed)

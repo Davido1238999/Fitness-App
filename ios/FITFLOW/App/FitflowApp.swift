@@ -70,7 +70,7 @@ struct RootView: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            Theme.bg.ignoresSafeArea()
+            ScreenBackground()
             switch app.phase {
             case .loading:
                 ProgressView().controlSize(.large)

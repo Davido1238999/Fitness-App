@@ -21,15 +21,28 @@ struct HomeView: View {
                     header
                     if let open = app.data.openSession {
                         Button(action: openLive) {
-                            HStack {
-                                Image(systemName: "timer")
-                                Text("אימון פעיל: \(open.name)").fontWeight(.semibold)
+                            HStack(spacing: 12) {
+                                Image(systemName: "bolt.fill").frame(width: 36, height: 36).background(.white.opacity(0.18), in: Circle())
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text("אימון פעיל").font(.system(size: 12)).opacity(0.8)
+                                    Text(open.name).font(.system(size: 16, weight: .semibold))
+                                }
                                 Spacer()
-                                Text("המשך").fontWeight(.bold)
+                                Text("המשך").font(.system(size: 14, weight: .bold)).padding(.horizontal, 14).padding(.vertical, 8)
+                                    .background(.white, in: Capsule()).foregroundStyle(Theme.accentDeep)
                             }
-                            .padding(16).foregroundStyle(Theme.limeInk)
-                            .background(Theme.lime, in: RoundedRectangle(cornerRadius: Theme.rCard))
+                            .padding(12).foregroundStyle(.white)
+                            .background(LinearGradient(colors: [Theme.lime, Theme.accentDeep], startPoint: .leading, endPoint: .trailing), in: Capsule())
                         }
+                        .buttonStyle(.plain)
+                    } else if date == Clock.today(), let d = app.data.workoutFor(date), !d.is_rest,
+                              !app.data.workout_sessions.contains(where: { $0.date == date && $0.workout_day_id == d.id && $0.status == "completed" }) {
+                        NavigationLink { WorkoutDayPage(day: d) { if app.data.openSession == nil { app.startWorkout(d) }; openLive() } } label: {
+                            TodayHero(day: d, eyebrow: "האימון של היום" + (d.time.map { " · \($0)" } ?? "")) {
+                                Button { app.startWorkout(d); openLive() } label: { Label("התחלת אימון", systemImage: "play.fill") }.buttonStyle(.primary)
+                            }
+                        }
+                        .buttonStyle(.plain)
                     }
                     NavigationLink { RingsDetailView(date: date) } label: { DailyRings(date: date) }.buttonStyle(.plain)
                     if date == Clock.today() { SmokeHomeCard() }
@@ -52,7 +65,7 @@ struct HomeView: View {
                 }
                 .padding(16)
             }
-            .background(Theme.bg)
+            .background(ScreenBackground())
             .toolbar(.hidden, for: .navigationBar)
             .refreshable { await app.reload() }
             .navigationDestination(item: $workoutDetail) { id in
@@ -67,20 +80,26 @@ struct HomeView: View {
     }
 
     private var header: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(greeting).font(.system(size: 28, weight: .bold))
-                Text(Clock.longHe(date)).foregroundStyle(Theme.fg2)
-            }
-            Spacer()
-            Button { date = Clock.addDays(date, -1) } label: { Image(systemName: "chevron.right") }.buttonStyle(.secondary)
-            if date != Clock.today() { Button("היום") { date = Clock.today() }.buttonStyle(.secondary) }
-            Button { date = Clock.addDays(date, 1) } label: { Image(systemName: "chevron.left") }.buttonStyle(.secondary)
+        HStack(spacing: 10) {
             Button { showProfile = true } label: {
-                Image(systemName: "person.crop.circle").font(.system(size: 26)).foregroundStyle(Theme.fg2)
+                Text(String((app.profile?.display_name ?? "?").prefix(1)))
+                    .font(.system(size: 18, weight: .bold)).foregroundStyle(.white)
+                    .frame(width: 44, height: 44)
+                    .background(LinearGradient(colors: [Theme.lime, Theme.accentDeep], startPoint: .top, endPoint: .bottom), in: Circle())
+                    .overlay(Circle().stroke(.white.opacity(0.15)))
             }
             .accessibilityLabel("פרופיל")
             .sheet(isPresented: $showProfile) { ProfileView() }
+            VStack(alignment: .leading, spacing: 1) {
+                Text(greeting).font(.system(size: 22, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+                Text(Clock.longHe(date)).font(.system(size: 13)).foregroundStyle(Theme.fg2)
+            }
+            Spacer()
+            Button { date = Clock.addDays(date, -1) } label: { Image(systemName: "chevron.right") }.buttonStyle(CircleIconStyle())
+                .accessibilityLabel("יום קודם")
+            if date != Clock.today() { Button("היום") { date = Clock.today() }.buttonStyle(.secondary) }
+            Button { date = Clock.addDays(date, 1) } label: { Image(systemName: "chevron.left") }.buttonStyle(CircleIconStyle())
+                .accessibilityLabel("יום הבא")
         }
     }
 
@@ -176,7 +195,7 @@ struct TimelineRow: View {
 
     private var badge: (text: String, color: Color) {
         switch item.status {
-        case .done: return ("בוצע", Theme.lime)
+        case .done: return ("בוצע", Theme.good)
         case .skipped: return ("דילגת", Theme.fg3)
         case .snoozed: return ("נדחה", Theme.carbs)
         case .due: return ("עכשיו", Theme.lime)
@@ -271,7 +290,7 @@ struct MealLogSheet: View {
                 } footer: { MacroRow(macros: items.totalMacros).padding(.top, 6) }
             }
             .scrollContentBackground(.hidden)
-            .background(Theme.bg)
+            .background(ScreenBackground())
             .navigationTitle(meal.name)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("סגירה") { dismiss() } }

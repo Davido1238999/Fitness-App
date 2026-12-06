@@ -82,7 +82,7 @@ struct PaywallView: View {
             }
             .padding(.horizontal, 18).padding(.top, 14)
         }
-        .background(Theme.bg)
+        .background(ScreenBackground())
         .task {
             if subs.products.isEmpty { await subs.loadProducts() }
             withAnimation(.spring(duration: 0.9, bounce: 0.25)) { appeared = true }

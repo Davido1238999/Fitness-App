@@ -65,8 +65,8 @@ struct LiveWorkoutView: View {
                         Button { self.pr = nil } label: { Image(systemName: "xmark").font(.system(size: 13, weight: .bold)) }
                             .accessibilityLabel("סגירה")
                     }
-                    .padding(14).foregroundStyle(Theme.limeInk)
-                    .background(Theme.lime, in: RoundedRectangle(cornerRadius: Theme.rControl, style: .continuous))
+                    .padding(14).foregroundStyle(.black)
+                    .background(LinearGradient(colors: [Color(hex: 0xffd66b), Theme.carbs], startPoint: .top, endPoint: .bottom), in: Capsule())
                     .transition(.scale.combined(with: .opacity))
                 }
                 if ids.isEmpty && s.isRun(app.data) {
@@ -99,10 +99,9 @@ struct LiveWorkoutView: View {
             .animation(.spring(duration: 0.3), value: restEnd)
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(Theme.bg)
+        .background(ScreenBackground())
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 0) {
-                Divider().overlay(Theme.line)
                 Button { tapFinish(s) } label: {
                     // In RTL the first item sits on the right: text, then the flag on its left.
                     HStack(spacing: 8) {
@@ -110,10 +109,10 @@ struct LiveWorkoutView: View {
                         Image(systemName: "flag.checkered")
                     }
                 }
-                .buttonStyle(.danger)
+                .buttonStyle(LightButtonStyle())
                 .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 6)
             }
-            .background(.ultraThinMaterial)
+            .background(LinearGradient(colors: [Theme.bg.opacity(0), Theme.bg.opacity(0.95)], startPoint: .top, endPoint: .center).ignoresSafeArea())
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -212,6 +211,19 @@ struct LiveWorkoutView: View {
                     .contentTransition(.numericText())
             }
             let plan = planned(s)
+            if !plan.isEmpty {
+                // One segment per planned exercise, filled once its sets are done.
+                let done = plan.map { row in all.filter { $0.exercise_id == row.exercise_id }.count >= row.sets }
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 4) {
+                        ForEach(Array(done.enumerated()), id: \.offset) { _, d in
+                            Capsule().fill(d ? Color.white : Color.white.opacity(0.15)).frame(height: 4)
+                        }
+                    }
+                    .animation(.spring(duration: 0.4), value: done)
+                    Text("\(done.filter { $0 }.count) מתוך \(plan.count) תרגילים הושלמו").font(.system(size: 12)).foregroundStyle(Theme.fg2)
+                }
+            }
             if !plan.isEmpty && plan.allSatisfy({ Segment.applies($0.reps) }) {
                 // Running / cardio: time and repeats, not kilos.
                 let active = all.reduce(0) { $0 + $1.reps }
@@ -238,7 +250,9 @@ struct LiveWorkoutView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 12).padding(.vertical, 10)
-        .background(Theme.s1, in: RoundedRectangle(cornerRadius: Theme.rControl, style: .continuous))
+        .background(LinearGradient(colors: [Theme.s2, Theme.s1], startPoint: .top, endPoint: .bottom),
+                    in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(.white.opacity(0.06)))
     }
 
     // MARK: Rest
@@ -347,7 +361,7 @@ struct ExerciseLogCard: View {
         let complete = target.map { sets.count >= $0 } ?? false
         Card {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                if complete { Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.lime) }
+                if complete { Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.good) }
                 Text(ex?.name_he ?? "תרגיל").font(.system(size: 18, weight: .semibold)).lineLimit(2)
                 Spacer(minLength: 0)
                 if let target {

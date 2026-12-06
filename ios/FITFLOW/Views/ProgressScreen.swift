@@ -10,6 +10,7 @@ struct ProgressScreen: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    quickStats
                     NavigationLink { HealthDashboard() } label: { HealthEntryCard() }.buttonStyle(.plain)
                     weightCard
                     caloriesCard
@@ -18,10 +19,38 @@ struct ProgressScreen: View {
                 }
                 .padding(16)
             }
-            .background(Theme.bg)
+            .background(ScreenBackground())
             .navigationTitle("התקדמות")
             .toolbar { ToolbarItem(placement: .primaryAction) { Button { showMeasure = true } label: { ToolbarLabel("שקילה", icon: "plus") } } }
             .sheet(isPresented: $showMeasure) { MeasurementSheet() }
+        }
+    }
+
+    /// Last 7 days at a glance: training time, volume, workouts, average calories.
+    private var quickStats: some View {
+        let from = Clock.addDays(Clock.today(), -6)
+        let sessions = app.data.workout_sessions.filter { $0.status == "completed" && $0.date >= from }
+        let ids = Set(sessions.map(\.id))
+        let minutes = sessions.reduce(0.0) { sum, s in
+            guard let a = Clock.parseISO(s.started_at), let b = s.ended_at.flatMap(Clock.parseISO) else { return sum }
+            return sum + b.timeIntervalSince(a) / 60
+        }
+        let volume = app.data.workout_sets.filter { ids.contains($0.session_id) }.reduce(0.0) { $0 + $1.weight_kg * Double($1.reps) }
+        let days = (0..<7).map { Clock.addDays(from, $0) }
+        let eaten = days.map { app.data.consumed($0).calories }.filter { $0 > 0 }
+        return VStack(alignment: .leading, spacing: 10) {
+            Text("7 הימים האחרונים").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.fg3)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    StatTile(title: "אימונים", value: "\(sessions.count)", icon: "flame.fill", tint: Theme.lime)
+                    StatTile(title: "זמן אימון", value: "\(Int(minutes))", unit: "דק׳", icon: "stopwatch", tint: Theme.fg2)
+                    StatTile(title: "נפח כולל", value: Int(volume).formatted(), unit: "ק״ג", icon: "chart.line.uptrend.xyaxis", tint: Theme.good)
+                    StatTile(title: "ממוצע ביום", value: eaten.isEmpty ? "—" : Int(eaten.reduce(0, +) / Double(eaten.count)).formatted(), unit: "קלוריות", icon: "fork.knife", tint: Theme.carbs)
+                }
+                .frame(height: 112)
+                .padding(.horizontal, 1)
+            }
+            .scrollClipDisabled()
         }
     }
 
@@ -143,7 +172,7 @@ struct MeasurementSheet: View {
                 row("היקף ירך (ס״מ)", \.thigh_cm)
             }
             .scrollContentBackground(.hidden)
-            .background(Theme.bg)
+            .background(ScreenBackground())
             .navigationTitle("מדידה")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("ביטול") { dismiss() } }

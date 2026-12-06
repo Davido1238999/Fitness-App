@@ -56,7 +56,7 @@ struct RingsDetailView: View {
             }
             .padding(16)
         }
-        .background(Theme.bg)
+        .background(ScreenBackground())
         .navigationTitle("הטבעות של היום")
     }
 
@@ -177,7 +177,7 @@ struct NutritionDayView: View {
             }
             .padding(16)
         }
-        .background(Theme.bg)
+        .background(ScreenBackground())
         .navigationTitle(date == Clock.today() ? "תזונה היום" : "תזונה · \(Clock.shortHe(date))")
         .sheet(isPresented: $showAdd) { FoodPickerSheet(title: "מה אכלת?") { app.logExtraFood($0, date: date) } }
     }
@@ -242,7 +242,7 @@ struct WaterDetailView: View {
             }
             .padding(16)
         }
-        .background(Theme.bg)
+        .background(ScreenBackground())
         .navigationTitle("מים")
         .sheet(isPresented: $goalEdit) {
             NavigationStack {
@@ -315,7 +315,7 @@ struct HabitDetailView: View {
             }
             .padding(16)
         }
-        .background(Theme.bg)
+        .background(ScreenBackground())
         .navigationTitle(name)
         .onAppear { value = app.habit(key, date: date).map { $0.clean } ?? "" }
     }
@@ -353,7 +353,7 @@ struct TrainingLogView: View {
             }
             .padding(16)
         }
-        .background(Theme.bg)
+        .background(ScreenBackground())
         .navigationTitle("היסטוריית אימונים")
         .sheet(item: $summary) { WorkoutSummaryView(sessionId: $0.id) }
     }
@@ -371,14 +371,7 @@ struct WorkoutDayPage: View {
         let rows = app.data.dayExercises(day.id)
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Card {
-                    Text([day.weekday.map { Clock.weekdaysHe[$0] }, day.time, "\(day.est_minutes) דק׳"].compactMap { $0 }.joined(separator: " · "))
-                        .font(.system(size: 13)).foregroundStyle(Theme.fg2)
-                    Text(day.name).font(.system(size: 24, weight: .bold))
-                    if !day.muscle_groups.isEmpty {
-                        Text(day.muscle_groups.map { PlanBuilder.Group(rawValue: $0)?.title ?? Labels.muscle[$0] ?? $0 }.joined(separator: " · "))
-                            .font(.system(size: 14)).foregroundStyle(Theme.lime)
-                    }
+                TodayHero(day: day, eyebrow: [day.weekday.map { Clock.weekdaysHe[$0] }, day.time].compactMap { $0 }.joined(separator: " · ")) {
                     Button { onStart() } label: { Label(app.data.openSession == nil ? "התחלת האימון" : "חזרה לאימון", systemImage: "play.fill") }.buttonStyle(.primary)
                 }
                 Card {
@@ -403,7 +396,7 @@ struct WorkoutDayPage: View {
             }
             .padding(16)
         }
-        .background(Theme.bg)
+        .background(ScreenBackground())
         .navigationTitle(day.name)
         .sheet(item: $detail) { ExerciseDetailView(exercise: $0) }
     }

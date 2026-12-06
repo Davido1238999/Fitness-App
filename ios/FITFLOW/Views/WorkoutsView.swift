@@ -57,7 +57,7 @@ struct WorkoutsView: View {
                 }
                 .padding(16)
             }
-            .background(Theme.bg)
+            .background(ScreenBackground())
             .navigationTitle("אימונים")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
@@ -82,6 +82,16 @@ struct WorkoutsView: View {
     /// What to do now: continue the open workout, start today's, or start a free one.
     @ViewBuilder private var todayAction: some View {
         let today = app.data.workoutFor(Clock.today())
+        if app.data.openSession == nil, let d = today, !d.is_rest {
+            TodayHero(day: d, eyebrow: "האימון של היום" + (d.time.map { " · \($0)" } ?? "")) {
+                Button { app.startWorkout(d); openLive() } label: { Label("התחלת אימון", systemImage: "play.fill") }.buttonStyle(.primary)
+                HStack(spacing: 8) {
+                    Button("אימון חופשי במקום") { app.startWorkout(nil); openLive() }.buttonStyle(.secondary)
+                    Button { app.startWorkout(nil, name: "ריצה חופשית"); openLive() } label: { Label("ריצה עם GPS", systemImage: "figure.run") }
+                        .buttonStyle(.secondary)
+                }
+            }
+        } else {
         Card {
             if let open = app.data.openSession {
                 Text("אימון בתהליך").font(.system(size: 13)).foregroundStyle(Theme.fg2)
@@ -89,10 +99,7 @@ struct WorkoutsView: View {
                     .font(.system(size: 20, weight: .bold))
                 Button { openLive() } label: { Label("חזרה לאימון", systemImage: "play.fill") }.buttonStyle(.primary)
             } else if let d = today, !d.is_rest {
-                Text("האימון של היום" + (d.time.map { " · \($0)" } ?? "")).font(.system(size: 13)).foregroundStyle(Theme.fg2)
-                Text(d.name).font(.system(size: 20, weight: .bold))
-                Button { app.startWorkout(d); openLive() } label: { Label("התחלת אימון", systemImage: "play.fill") }.buttonStyle(.primary)
-                Button("אימון חופשי במקום") { app.startWorkout(nil); openLive() }.buttonStyle(.secondary)
+                EmptyView()
             } else {
                 Text(today?.is_rest == true ? "היום יום מנוחה" : "אין אימון מתוכנן להיום").font(.system(size: 13)).foregroundStyle(Theme.fg2)
                 Button { app.startWorkout(nil); openLive() } label: { Label("אימון חופשי", systemImage: "play.fill") }.buttonStyle(.primary)
@@ -101,6 +108,7 @@ struct WorkoutsView: View {
                 Button { app.startWorkout(nil, name: "ריצה חופשית"); openLive() } label: { Label("ריצה חופשית עם GPS", systemImage: "figure.run") }
                     .buttonStyle(.secondary)
             }
+        }
         }
     }
 
@@ -243,7 +251,7 @@ struct DayEditorView: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(Theme.bg)
+            .background(ScreenBackground())
             .navigationTitle(day.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -351,7 +359,7 @@ struct ImportWorkoutSheet: View {
                 }
                 .padding(16)
             }
-            .background(Theme.bg)
+            .background(ScreenBackground())
             .navigationTitle("ייבוא תוכנית")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("סגירה") { dismiss() } } }
@@ -381,5 +389,20 @@ struct ImportWorkoutSheet: View {
             } catch { self.error = error.localizedDescription }
             busy = false
         }
+    }
+}
+
+/// Today's workout as a hero card, with its exercise count, length and muscle groups.
+struct TodayHero<Actions: View>: View {
+    @Environment(AppStore.self) private var app
+    var day: WorkoutDay
+    var eyebrow: String
+    @ViewBuilder var actions: Actions
+    var body: some View {
+        let n = app.data.dayExercises(day.id).count
+        let groups = day.muscle_groups.prefix(2).map { PlanBuilder.Group(rawValue: $0)?.title ?? Labels.muscle[$0] ?? $0 }
+        HeroCard(eyebrow: eyebrow, title: day.name, subtitle: groups.isEmpty ? nil : groups.joined(separator: " · "),
+                 symbol: day.heroSymbol,
+                 pills: [("bolt.fill", "\(n) תרגילים"), ("stopwatch", "\(day.est_minutes) דק׳")]) { actions }
     }
 }

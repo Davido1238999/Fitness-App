@@ -92,7 +92,7 @@ struct PlanBuilderView: View {
                 .animation(.spring(duration: 0.35), value: o)
                 .animation(.spring(duration: 0.35), value: focus)
             }
-            .background(Theme.bg)
+            .background(ScreenBackground())
             .navigationTitle("בניית תוכנית")
             #if DEBUG
             .onAppear {

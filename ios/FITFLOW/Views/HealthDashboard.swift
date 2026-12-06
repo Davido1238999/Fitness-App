@@ -45,7 +45,7 @@ struct HealthDashboard: View {
             }
             .padding(16)
         }
-        .background(Theme.bg)
+        .background(ScreenBackground())
         .navigationTitle("בריאות וכושר")
         .navigationBarTitleDisplayMode(.inline)
         .refreshable { await load() }

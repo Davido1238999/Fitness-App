@@ -22,7 +22,7 @@ struct NutritionView: View {
                 }
                 .padding(16)
             }
-            .background(Theme.bg)
+            .background(ScreenBackground())
             .navigationTitle("תזונה")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
@@ -186,7 +186,7 @@ struct MealEditorSheet: View {
                 Section { Button("מחיקת הארוחה מהתפריט", role: .destructive) { confirmDelete = true } }
             }
             .scrollContentBackground(.hidden)
-            .background(Theme.bg)
+            .background(ScreenBackground())
             .navigationTitle("עריכת ארוחה")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -280,7 +280,7 @@ struct ImportMenuSheet: View {
                 }
                 .padding(16)
             }
-            .background(Theme.bg)
+            .background(ScreenBackground())
             .navigationTitle("ייבוא תפריט")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("סגירה") { dismiss() } } }

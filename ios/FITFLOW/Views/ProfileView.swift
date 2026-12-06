@@ -83,7 +83,7 @@ struct ProfileView: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(Theme.bg)
+            .background(ScreenBackground())
             .navigationTitle("פרופיל")
             .sheet(isPresented: $showCloud) { CloudSettingsView() }
             .sheet(isPresented: $showTargets) { TargetsSheet() }
@@ -148,7 +148,7 @@ struct TargetsSheet: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(Theme.bg)
+            .background(ScreenBackground())
             .navigationTitle("יעדים")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("ביטול") { dismiss() } }

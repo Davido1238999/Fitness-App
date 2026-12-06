@@ -98,7 +98,7 @@ struct FoodPickerSheet: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(Theme.bg)
+            .background(ScreenBackground())
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "שם, ברקוד או מק״ט: אורז, במבה, 7290000066318")
             .onSubmit(of: .search) { if isPro { Task { await searchOnline(query.trimmingCharacters(in: .whitespaces)) } } }
             .task(id: query) {
@@ -216,7 +216,7 @@ struct BarcodeScannerSheet: View {
                     .padding(20)
                 }
             }
-            .background(Theme.bg)
+            .background(ScreenBackground())
             .navigationTitle("סריקת ברקוד")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("סגירה") { dismiss() } } }
@@ -314,7 +314,7 @@ struct AmountSheet: View {
                 Spacer()
             }
             .padding(20)
-            .background(Theme.bg)
+            .background(ScreenBackground())
             .onAppear {
                 unit = food.unit_grams != nil ? "unit" : "g"
                 qty = food.unit_grams != nil ? "1" : "100"
@@ -365,7 +365,7 @@ struct ManualFoodSheet: View {
                 }
                 .padding(20)
             }
-            .background(Theme.bg)
+            .background(ScreenBackground())
             .navigationTitle("מזון מתווית")
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("ביטול") { dismiss() } } }
         }

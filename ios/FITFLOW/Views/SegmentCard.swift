@@ -47,7 +47,7 @@ struct SegmentCard: View {
         let complete = count >= plan.sets
         Card {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                if complete { Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.lime) }
+                if complete { Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.good) }
                 Text(ex?.name_he ?? "קטע").font(.system(size: 18, weight: .semibold)).lineLimit(2)
                 Spacer(minLength: 0)
                 if plan.sets > 1 {
@@ -66,7 +66,7 @@ struct SegmentCard: View {
             }
 
             if complete {
-                Text("הקטע הושלם").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.lime)
+                Text("הקטע הושלם").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.good)
             } else {
                 dial(count: count)
                 controls(count: count)

@@ -18,7 +18,7 @@ struct SmokingView: View {
             }
             .padding(16)
         }
-        .background(Theme.bg)
+        .background(ScreenBackground())
         .navigationTitle("עישון")
         .toolbar {
             if s.enabled {
@@ -32,7 +32,7 @@ struct SmokingView: View {
         }
         .sheet(isPresented: $craving) { CravingSheet { beaten in if beaten { change { $0.cravingsBeaten.append(Date()) } } } }
         .sheet(isPresented: $editing) {
-            NavigationStack { ScrollView { SmokeSetup(initial: s, editing: true) { new in save(new); editing = false }.padding(16) }.background(Theme.bg) }
+            NavigationStack { ScrollView { SmokeSetup(initial: s, editing: true) { new in save(new); editing = false }.padding(16) }.background(ScreenBackground()) }
         }
         .alert("להפסיק את מעקב העישון?", isPresented: $confirmStop) {
             Button("הפסקה", role: .destructive) { change { $0.enabled = false } }
@@ -307,7 +307,7 @@ struct CravingSheet: View {
             .padding(.horizontal, 16)
         }
         .padding(16)
-        .background(Theme.bg)
+        .background(ScreenBackground())
         .presentationDetents([.large])
     }
 }

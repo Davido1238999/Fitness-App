@@ -93,7 +93,7 @@ struct CloudSettingsView: View {
                 }
                 .padding(16)
             }
-            .background(Theme.bg)
+            .background(ScreenBackground())
             .navigationTitle("סנכרון")
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("סגירה") { dismiss() } } }
         }

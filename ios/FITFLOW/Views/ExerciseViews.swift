@@ -13,7 +13,7 @@ struct ExerciseLibraryView: View {
             NavigationLink { ExerciseDetailView(exercise: ex) } label: { ExerciseRowLabel(exercise: ex) }
         }
         .scrollContentBackground(.hidden)
-        .background(Theme.bg)
+        .background(ScreenBackground())
         .searchable(text: $query, prompt: "חיפוש תרגיל")
         .safeAreaInset(edge: .top) { categoryBar }
         .navigationTitle("ספריית תרגילים")
@@ -37,7 +37,7 @@ struct ExerciseLibraryView: View {
             }
             .padding(.horizontal, 16).padding(.vertical, 6)
         }
-        .background(Theme.bg)
+        .background(ScreenBackground())
     }
 }
 
@@ -76,7 +76,7 @@ struct ExercisePickerSheet: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(Theme.bg)
+            .background(ScreenBackground())
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "חיפוש תרגיל")
             .navigationTitle("בחירת תרגיל")
             .navigationBarTitleDisplayMode(.inline)
@@ -114,7 +114,7 @@ struct ExerciseDetailView: View {
             }
             .padding(16)
         }
-        .background(Theme.bg)
+        .background(ScreenBackground())
         .navigationTitle(exercise.name_he)
         .navigationBarTitleDisplayMode(.inline)
     }

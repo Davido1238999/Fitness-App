@@ -36,7 +36,7 @@ struct MealPhotoSheet: View {
                 .animation(.spring(duration: 0.45, bounce: 0.15), value: phase)
             }
             .scrollDismissesKeyboard(.interactively)
-            .background(Theme.bg)
+            .background(ScreenBackground())
             .navigationTitle("צילום ארוחה")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("סגירה") { dismiss() } } }

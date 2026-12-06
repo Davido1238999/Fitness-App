@@ -99,7 +99,7 @@ struct LivePreview: View {
             Button("התחלת אימון לבדיקה") { start() }.buttonStyle(.primary).padding(.horizontal, 40)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.bg)
+        .background(ScreenBackground())
         .fullScreenCover(isPresented: $show) { LiveWorkoutView() }
         .sheet(item: Binding(get: { app.finishedSession }, set: { app.finishedSession = $0 })) { WorkoutSummaryView(sessionId: $0.id) }
         .task {

@@ -23,7 +23,7 @@ struct CoachView: View {
             Group {
                 if subs.isPro || Self.previewChat { chat } else { intro }
             }
-            .background(Theme.bg)
+            .background(ScreenBackground())
             .navigationTitle("המאמן")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
