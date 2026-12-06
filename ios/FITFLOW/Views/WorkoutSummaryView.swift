@@ -16,6 +16,10 @@ struct WorkoutSummaryView: View {
                 ScrollView {
                     VStack(spacing: 16) {
                         hero(info)
+                        if let p = FlexStore.plan(for: s.id) {
+                            Label("גרסה קצרה של \(p.estMinutes) דק׳. נספר כאימון בסיכום השבועי.", systemImage: "timer")
+                                .font(.system(size: 13)).foregroundStyle(Theme.fg2).multilineTextAlignment(.center)
+                        }
                         stats(info)
                         if let route = info.run, route.points.count > 1 { routeCard(route) }
                         if !info.prs.isEmpty { prsCard(info) }
@@ -165,7 +169,9 @@ struct Summary {
         // The last finished session of the same plan day (or the same name).
         let previous = data.workout_sessions
             .filter { $0.id != s.id && $0.status == "completed" && $0.started_at < s.started_at
-                && ((s.workout_day_id != nil && $0.workout_day_id == s.workout_day_id) || $0.name == s.name) }
+                && ((s.workout_day_id != nil && $0.workout_day_id == s.workout_day_id) || $0.name == s.name)
+                // A short version is compared only with short versions.
+                && FlexStore.isFlex($0.id) == FlexStore.isFlex(s.id) }
             .max { $0.started_at < $1.started_at }
         if let p = previous {
             let pSets = data.workout_sets.filter { $0.session_id == p.id }

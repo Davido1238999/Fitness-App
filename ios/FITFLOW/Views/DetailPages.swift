@@ -83,7 +83,7 @@ struct RingsDetailView: View {
             guard let a = Clock.parseISO(s.started_at) else { return sum }
             return sum + max(0, (s.ended_at.flatMap(Clock.parseISO) ?? Date()).timeIntervalSince(a) / 60)
         }
-        let move = day?.is_rest == true && mins == 0 ? 1 : mins / Double(max(10, day.flatMap { $0.is_rest ? nil : $0.est_minutes } ?? 30))
+        let move = day?.is_rest == true && mins == 0 ? 1 : mins / Double(app.data.trainingGoal(d))
         return [food, move, water]
     }
 }
@@ -366,6 +366,7 @@ struct WorkoutDayPage: View {
     var day: WorkoutDay
     var onStart: () -> Void
     @State private var detail: Exercise?
+    @State private var showFlex = false
 
     var body: some View {
         let rows = app.data.dayExercises(day.id)
@@ -373,6 +374,9 @@ struct WorkoutDayPage: View {
             VStack(alignment: .leading, spacing: 16) {
                 TodayHero(day: day, eyebrow: [day.weekday.map { Clock.weekdaysHe[$0] }, day.time].compactMap { $0 }.joined(separator: " · ")) {
                     Button { onStart() } label: { Label(app.data.openSession == nil ? "התחלת האימון" : "חזרה לאימון", systemImage: "play.fill") }.buttonStyle(.primary)
+                    if !day.is_rest && app.data.openSession == nil {
+                        Button { showFlex = true } label: { Label("אימון גמיש", systemImage: "timer").frame(maxWidth: .infinity) }.buttonStyle(.secondary)
+                    }
                 }
                 Card {
                     SectionTitle("תרגילים")
@@ -399,15 +403,43 @@ struct WorkoutDayPage: View {
         .background(ScreenBackground())
         .navigationTitle(day.name)
         .sheet(item: $detail) { ExerciseDetailView(exercise: $0) }
+        .sheet(isPresented: $showFlex) { FlexWorkoutSheet(mode: .day(day), onStarted: onStart) }
     }
 }
 
 #if DEBUG
 /// -pagePreview rings|nutrition|water|habit|history|dayeditor|workouts|exercise:<id>|day: opens one detail page (screenshots).
+/// Flexible workout: flex (today's day or the first plan day, 15 min, home) | flex:<min>:<place> | flex-quick |
+/// flex-cardio (a running interval day, 15 min, home) | busy (the busy-day card, after marking today busy).
 struct DebugPage: View {
     @Environment(AppStore.self) private var app
     var name: String
     var body: some View {
+        if name.hasPrefix("flex") {
+            // The flexible-workout sheet brings its own navigation stack.
+            flexPage.background(ScreenBackground())
+        } else {
+            pages
+        }
+    }
+
+    @ViewBuilder private var flexPage: some View {
+        switch name {
+        case "flex":
+            if let d = testDay { FlexWorkoutSheet(mode: .day(d), initialMinutes: 15, initialPlace: .home) } else { ProgressView() }
+        case "flex-quick": FlexWorkoutSheet(mode: .quick, initialMinutes: 20, initialPlace: .bodyweight)
+        case "flex-cardio": FlexCardioPreview()
+        default:
+            // flex:<minutes>:<place>, e.g. flex:10:bodyweight or flex:45:gym.
+            let parts = name.split(separator: ":").map(String.init)
+            if let d = testDay {
+                FlexWorkoutSheet(mode: .day(d), initialMinutes: parts.count > 1 ? Int(parts[1]) : nil,
+                                 initialPlace: parts.count > 2 ? FlexPlace(rawValue: parts[2]) : nil)
+            } else { ProgressView() }
+        }
+    }
+
+    private var pages: some View {
         NavigationStack {
             switch name {
             case "rings": RingsDetailView(date: Clock.today())
@@ -423,6 +455,12 @@ struct DebugPage: View {
             case "weekly-prev": WeeklyReviewView(week: WeekRange.latestFinished().previous)
             case "weekly-empty": WeeklyReviewView(week: WeekRange(start: Clock.addDays(WeekRange.latestFinished().start, -70)), enforceLowerBound: false)
             case "workouts": WorkoutsView(openLive: {})
+            case "busy":
+                if let d = testDay {
+                    ScrollView { BusyDayCard(day: d).padding(16) }
+                        .background(ScreenBackground())
+                        .onAppear { app.setBusyDay(Clock.today(), minutes: 15, quiet: true) }
+                } else { ProgressView() }
             case let n where n.hasPrefix("exercise:"):
                 // exercise:<id> opens that exercise's page with its animation.
                 if let ex = app.data.exercise(String(n.dropFirst("exercise:".count))) { ExerciseDetailView(exercise: ex) } else { ProgressView() }
@@ -440,6 +478,29 @@ struct DebugPage: View {
             default:
                 if let d = app.data.workoutFor(Clock.today()) { WorkoutDayPage(day: d) {} } else { ProgressView() }
             }
+        }
+    }
+
+    /// Today's workout, or else the first active-plan day with exercises (the "dayeditor" rule).
+    private var testDay: WorkoutDay? {
+        if let d = app.data.workoutFor(Clock.today()), !d.is_rest, !app.data.dayExercises(d.id).isEmpty { return d }
+        return app.data.workout_days.first { !$0.is_rest && !app.data.dayExercises($0.id).isEmpty && app.data.activeWorkoutPlan?.id == $0.plan_id }
+    }
+}
+
+/// -pagePreview flex-cardio: a running interval day (saved as a template, so the active plan is untouched), 15 min at home.
+private struct FlexCardioPreview: View {
+    @Environment(AppStore.self) private var app
+    @State private var day: WorkoutDay?
+    var body: some View {
+        Group {
+            if let day { FlexWorkoutSheet(mode: .day(day), initialMinutes: 15, initialPlace: .home) } else { ProgressView() }
+        }
+        .task {
+            try? await Task.sleep(for: .seconds(2))
+            let plan = app.createWorkoutPlan(name: "בדיקת אירובי", drafts: PlanBuilder.build(.init(kind: .running, level: .intermediate, days: 4)),
+                                             template: true)
+            day = app.data.workout_days.first { $0.plan_id == plan.id && $0.name == "אינטרוולים" }
         }
     }
 }

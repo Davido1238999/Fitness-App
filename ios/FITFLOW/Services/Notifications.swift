@@ -61,17 +61,49 @@ enum Notifications {
     private static func rebuild(_ s: Snapshot) async {
         let center = UNUserNotificationCenter.current()
         guard await isAuthorized(), let profile = s.profile else { return }
-        let prefs = profile.reminder_prefs
         let pending = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix("plan-") }
         center.removePendingNotificationRequests(withIdentifiers: pending)
 
-        let now = Date()
+        for it in planned(s, profile: profile, now: Date()) {
+            let c = UNMutableNotificationContent()
+            c.title = it.title
+            c.body = it.body
+            c.sound = .default
+            if let suppId = it.suppId, let day = it.day {
+                c.categoryIdentifier = suppCategory
+                c.userInfo = ["supp_id": suppId, "date": day]
+                c.interruptionLevel = .timeSensitive
+            } else if let mealId = it.mealId, let day = it.day {
+                c.categoryIdentifier = mealCategory
+                c.userInfo = ["meal_id": mealId, "date": day]
+                c.interruptionLevel = .timeSensitive
+            } else if let route = it.route {
+                c.userInfo = ["route": route]
+            }
+            let comps = Clock.calendar.dateComponents([.year, .month, .day, .hour, .minute], from: it.date)
+            try? await center.add(UNNotificationRequest(identifier: it.id, content: c, trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))
+        }
+    }
+
+    #if DEBUG
+    /// What would be scheduled now, without touching the notification center (works without permission).
+    static func preview(_ s: Snapshot) -> [(id: String, title: String, body: String, date: Date)] {
+        guard let profile = s.profile else { return [] }
+        return planned(s, profile: profile, now: Date()).map { ($0.id, $0.title, $0.body, $0.date) }
+    }
+    #endif
+
+    /// Every reminder due in the next three days, capped at the system limit.
+    private static func planned(_ s: Snapshot, profile: Profile, now: Date) -> [Item] {
+        let prefs = profile.reminder_prefs
         var items: [Item] = []
         func quiet(_ d: Date) -> Bool { Clock.inWindow(Clock.nowMinutes(d), prefs.quiet_start, prefs.quiet_end) }
 
         for offset in 0..<3 {
             let day = Clock.addDays(Clock.today(), offset)
             let timeline = Schedule.timeline(s, date: day, now: now)
+            // A busy day: softer workout reminders and no "did you eat?" follow-ups.
+            let busy = s.busyMinutes(day)
             for it in timeline where it.status != .done && it.status != .skipped {
                 guard let t = it.time else { continue }
                 let d = Clock.at(day, t)
@@ -83,7 +115,7 @@ enum Notifications {
                                           title: lead > 0 ? "\(it.title) בעוד \(lead) דקות (\(t))" : "זמן ל\(it.title)",
                                           body: it.detail, mealId: meal.id, day: day))
                     }
-                    if prefs.meal_followup_min > 0 {
+                    if prefs.meal_followup_min > 0, busy == nil {
                         let follow = d.addingTimeInterval(TimeInterval(prefs.meal_followup_min * 60))
                         if follow > now, !quiet(follow) {
                             items.append(Item(date: follow, id: "plan-\(day)-\(it.key)-follow", title: "אכלת \(it.title)?",
@@ -91,9 +123,14 @@ enum Notifications {
                         }
                     }
                 } else if it.kind == .workout, d > now, prefs.isOn("workout") {
-                    let pre = d.addingTimeInterval(-30 * 60)
-                    if pre > now { items.append(Item(date: pre, id: "plan-\(day)-\(it.key)-pre", title: "אימון בעוד 30 דקות", body: "\(it.title), \(it.detail)")) }
-                    items.append(Item(date: d, id: "plan-\(day)-\(it.key)", title: "זמן אימון: \(it.title)", body: it.detail))
+                    if let m = busy {
+                        items.append(Item(date: d, id: "plan-\(day)-\(it.key)", title: "יום עמוס: \(m) דקות מספיקות",
+                                          body: "\(it.title) בגרסה קצרה · גם אימון קצר נספר"))
+                    } else {
+                        let pre = d.addingTimeInterval(-30 * 60)
+                        if pre > now { items.append(Item(date: pre, id: "plan-\(day)-\(it.key)-pre", title: "אימון בעוד 30 דקות", body: "\(it.title), \(it.detail)")) }
+                        items.append(Item(date: d, id: "plan-\(day)-\(it.key)", title: "זמן אימון: \(it.title)", body: it.detail))
+                    }
                 }
             }
             if prefs.isOn("water"), prefs.water_interval_min >= 30 {
@@ -162,27 +199,7 @@ enum Notifications {
                               body: "מה השתפר, מה היה קשה ומה כדאי לנסות בשבוע הבא.", route: "weekly")
             }
         }
-        let scheduled = Array(items.sorted { $0.date < $1.date }.prefix(weekly == nil ? 60 : 59)) + (weekly.map { [$0] } ?? [])
-
-        for it in scheduled {
-            let c = UNMutableNotificationContent()
-            c.title = it.title
-            c.body = it.body
-            c.sound = .default
-            if let suppId = it.suppId, let day = it.day {
-                c.categoryIdentifier = suppCategory
-                c.userInfo = ["supp_id": suppId, "date": day]
-                c.interruptionLevel = .timeSensitive
-            } else if let mealId = it.mealId, let day = it.day {
-                c.categoryIdentifier = mealCategory
-                c.userInfo = ["meal_id": mealId, "date": day]
-                c.interruptionLevel = .timeSensitive
-            } else if let route = it.route {
-                c.userInfo = ["route": route]
-            }
-            let comps = Clock.calendar.dateComponents([.year, .month, .day, .hour, .minute], from: it.date)
-            try? await center.add(UNNotificationRequest(identifier: it.id, content: c, trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))
-        }
+        return Array(items.sorted { $0.date < $1.date }.prefix(weekly == nil ? 60 : 59)) + (weekly.map { [$0] } ?? [])
     }
 }
 

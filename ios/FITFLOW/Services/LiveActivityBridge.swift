@@ -30,7 +30,7 @@ enum LiveActivityBridge {
     private static func state(_ s: Snapshot, _ session: WorkoutSession) -> WorkoutActivityAttributes.ContentState {
         let sets = s.workout_sets.filter { $0.session_id == session.id }
         let volume = Int(sets.reduce(0) { $0 + $1.weight_kg * Double($1.reps) })
-        let plan = session.workout_day_id.map { s.dayExercises($0) } ?? []
+        let plan = s.plannedRows(session)
         if !plan.isEmpty {
             let done = { (r: WorkoutDayExercise) in sets.filter { $0.exercise_id == r.exercise_id }.count }
             let total = plan.reduce(0) { $0 + $1.sets }

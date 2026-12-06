@@ -11,6 +11,7 @@ struct WorkoutsView: View {
     @State private var editDay: WorkoutDay?
     @State private var askNew = false
     @State private var newName = ""
+    @State private var flexSheet: FlexSheetRef?
 
     var body: some View {
         NavigationStack {
@@ -71,6 +72,7 @@ struct WorkoutsView: View {
             .sheet(isPresented: $showImport) { if Subscriptions.shared.isPro { ImportWorkoutSheet() } else { PaywallView(highlight: .smartImport) } }
             .sheet(item: $editDay) { d in DayEditorView(day: d) }
             .sheet(isPresented: $showBuilder) { PlanBuilderView() }
+            .sheet(item: $flexSheet) { r in FlexWorkoutSheet(mode: r.mode, onStarted: openLive) }
             .alert("תוכנית חדשה", isPresented: $askNew) {
                 TextField("שם", text: $newName)
                 Button("יצירה") { app.createWorkoutPlan(name: newName.isEmpty ? "התוכנית שלי" : newName, drafts: []); newName = "" }
@@ -83,8 +85,21 @@ struct WorkoutsView: View {
     @ViewBuilder private var todayAction: some View {
         let today = app.data.workoutFor(Clock.today())
         if app.data.openSession == nil, let d = today, !d.is_rest {
-            TodayHero(day: d, eyebrow: "האימון של היום" + (d.time.map { " · \($0)" } ?? "")) {
-                Button { app.startWorkout(d); openLive() } label: { Label("התחלת אימון", systemImage: "play.fill") }.buttonStyle(.primary)
+            let busy = app.data.busyMinutes(Clock.today())
+            let preview = app.data.flexPreview(Clock.today())
+            TodayHero(day: d, eyebrow: busy.map { "יום עמוס · גרסה של \($0) דק׳" } ?? ("האימון של היום" + (d.time.map { " · \($0)" } ?? "")),
+                      facts: preview.map { (count: $0.rows.count, minutes: $0.estMinutes) }) {
+                if let m = busy {
+                    // A busy day: the short version is the main action, the full one is still there.
+                    Button { app.startWorkout(d); openLive() } label: { Label("התחלה · \(m) דק׳", systemImage: "play.fill") }.buttonStyle(.primary)
+                    Button { app.startWorkout(d, forceFull: true); openLive() } label: {
+                        Text("אימון מלא בכל זאת").font(.system(size: 14)).foregroundStyle(Theme.fg2).frame(maxWidth: .infinity, minHeight: 36)
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    Button { app.startWorkout(d); openLive() } label: { Label("התחלת אימון", systemImage: "play.fill") }.buttonStyle(.primary)
+                }
+                FlexChipsRow(day: d, date: Clock.today()) { flexSheet = FlexSheetRef(mode: .day(d)) }
                 HStack(spacing: 8) {
                     Button("אימון חופשי במקום") { app.startWorkout(nil); openLive() }.buttonStyle(.secondary)
                     Button { app.startWorkout(nil, name: "ריצה חופשית"); openLive() } label: { Label("ריצה עם GPS", systemImage: "figure.run") }
@@ -103,6 +118,7 @@ struct WorkoutsView: View {
             } else {
                 Text(today?.is_rest == true ? "היום יום מנוחה" : "אין אימון מתוכנן להיום").font(.system(size: 13)).foregroundStyle(Theme.fg2)
                 Button { app.startWorkout(nil); openLive() } label: { Label("אימון חופשי", systemImage: "play.fill") }.buttonStyle(.primary)
+                Button { flexSheet = FlexSheetRef(mode: .quick) } label: { Label("אימון קצר לפי זמן", systemImage: "timer") }.buttonStyle(.secondary)
             }
             if app.data.openSession == nil {
                 Button { app.startWorkout(nil, name: "ריצה חופשית"); openLive() } label: { Label("ריצה חופשית עם GPS", systemImage: "figure.run") }
@@ -146,17 +162,30 @@ struct WorkoutsView: View {
     private func dayCard(_ d: WorkoutDay) -> some View {
         let exs = app.data.dayExercises(d.id)
         let isToday = d.weekday == Clock.weekday(Clock.today())
+        // Busy days are per date: the next time this weekday comes round (today included).
+        let date = d.is_rest ? nil : d.weekday.map { AppStore.nextDate(forWeekday: $0) }
+        let busy = date.flatMap { app.data.busyMinutes($0) }
+        let preview = date.flatMap { app.data.flexPreview($0) }
         return Card {
             HStack {
                 Text(d.weekday.map { Clock.weekdaysHe[$0] } ?? "—").font(.system(size: 13)).foregroundStyle(isToday ? Theme.lime : Theme.fg3)
                 if let t = d.time { Text(t).font(.system(size: 13).monospacedDigit()).foregroundStyle(Theme.fg3) }
                 Spacer()
-                if !d.is_rest { Text("\(exs.count) תרגילים · \(d.est_minutes) דק׳").font(.system(size: 13)).foregroundStyle(Theme.fg2).lineLimit(1) }
+                if !d.is_rest {
+                    Text(preview.map { "\($0.rows.count) תרגילים · \($0.estMinutes) דק׳" } ?? "\(exs.count) תרגילים · \(d.est_minutes) דק׳")
+                        .font(.system(size: 13)).foregroundStyle(Theme.fg2).lineLimit(1)
+                }
             }
             .modifier(OpensEditor { editDay = d })
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(d.is_rest ? "מנוחה" : d.name).font(.system(size: 17, weight: .semibold)).lineLimit(2)
+                    if let m = busy {
+                        Label("יום עמוס · \(m) דק׳", systemImage: "cup.and.saucer.fill")
+                            .font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.water)
+                            .padding(.horizontal, 8).padding(.vertical, 4)
+                            .background(Theme.water.opacity(0.15), in: Capsule())
+                    }
                     if !d.is_rest && !exs.isEmpty {
                         Text(exs.prefix(4).compactMap { app.data.exercise($0.exercise_id)?.name_he }.joined(separator: " · ") + (exs.count > 4 ? " …" : ""))
                             .font(.system(size: 13)).foregroundStyle(Theme.fg3).lineLimit(2)
@@ -171,7 +200,24 @@ struct WorkoutsView: View {
         .onTapGesture { editDay = d }
         .accessibilityElement(children: .contain)
         .accessibilityAction(named: "עריכת האימון") { editDay = d }
+        .accessibilityActions {
+            if !d.is_rest {
+                Button("אימון גמיש") { flexSheet = FlexSheetRef(mode: .day(d)) }
+                if let date, let wd = d.weekday {
+                    Button(busy != nil ? "ביטול יום עמוס" : "יום עמוס ב\(Clock.weekdaysHe[wd])") { app.toggleBusyDay(date) }
+                }
+            }
+        }
         .contextMenu {
+            if !d.is_rest {
+                Button { flexSheet = FlexSheetRef(mode: .day(d)) } label: { Label("אימון גמיש", systemImage: "timer") }
+                if let date, let wd = d.weekday {
+                    Button { app.toggleBusyDay(date) } label: {
+                        Label(busy != nil ? "ביטול יום עמוס" : "יום עמוס ב\(Clock.weekdaysHe[wd])", systemImage: "cup.and.saucer.fill")
+                    }
+                }
+                Divider()
+            }
             Menu("העברה ליום") { ForEach(0..<7, id: \.self) { wd in Button(Clock.weekdaysHe[wd]) { app.moveWorkoutDay(d.id, to: wd) } } }
             Button("שמירה כתבנית") { app.duplicateDay(d.id, planId: d.plan_id, weekday: nil, asTemplateName: d.name) }
             Button("מחיקה", role: .destructive) {
@@ -455,12 +501,15 @@ struct TodayHero<Actions: View>: View {
     @Environment(AppStore.self) private var app
     var day: WorkoutDay
     var eyebrow: String
+    /// Replaces the plan's count and length (the short version on a busy day).
+    var facts: (count: Int, minutes: Int)? = nil
     @ViewBuilder var actions: Actions
     var body: some View {
-        let n = app.data.dayExercises(day.id).count
+        let n = facts?.count ?? app.data.dayExercises(day.id).count
+        let minutes = facts?.minutes ?? day.est_minutes
         let groups = day.muscle_groups.prefix(2).map { PlanBuilder.Group(rawValue: $0)?.title ?? Labels.muscle[$0] ?? $0 }
         HeroCard(eyebrow: eyebrow, title: day.name, subtitle: groups.isEmpty ? nil : groups.joined(separator: " · "),
                  symbol: day.heroSymbol, image: day.heroImage,
-                 pills: [("bolt.fill", "\(n) תרגילים"), ("stopwatch", "\(day.est_minutes) דק׳")]) { actions }
+                 pills: [("bolt.fill", "\(n) תרגילים"), ("stopwatch", "\(minutes) דק׳")]) { actions }
     }
 }

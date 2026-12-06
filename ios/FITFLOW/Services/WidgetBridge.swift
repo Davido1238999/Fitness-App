@@ -17,8 +17,8 @@ enum WidgetBridge {
         let day = s.workoutFor(today)
         let done = s.workout_sessions.contains { $0.date == today && $0.status == "completed" }
         let todaySessions = Set(s.workout_sessions.filter { $0.date == today }.map(\.id))
-        let rows: [WidgetSummary.WorkoutRow]? = day.flatMap { d in
-            d.is_rest ? nil : s.dayExercises(d.id).map { r in
+        let rows: [WidgetSummary.WorkoutRow]? = s.todayRows(today).map { list in
+            list.map { r in
                 WidgetSummary.WorkoutRow(id: r.id, name: s.exercise(r.exercise_id)?.name_he ?? "תרגיל", sets: r.sets, reps: r.reps,
                                          weight: r.weight_kg, rest: r.rest_sec,
                                          done: s.workout_sets.filter { todaySessions.contains($0.session_id) && $0.exercise_id == r.exercise_id }.count)
@@ -36,7 +36,7 @@ enum WidgetBridge {
             fat: m.fat_g, fatTarget: p.fat_target_g.map(Double.init),
             waterMl: s.water(today), waterGoal: p.water_goal_ml,
             meals: meals,
-            workoutName: day.flatMap { $0.is_rest ? nil : $0.name }, workoutDone: done, restDay: day?.is_rest ?? false,
+            workoutName: day.flatMap { $0.is_rest ? nil : $0.name + (s.busyMinutes(today).map { " · \($0) דק׳" } ?? "") }, workoutDone: done, restDay: day?.is_rest ?? false,
             workoutRows: rows, coachTip: tip.map { String($0.prefix(220)) }, coachPending: pending, checkinDue: due)
         WatchBridge.shared.send(summary)
         if summary.save() {

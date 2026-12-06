@@ -10,6 +10,7 @@ struct HomeView: View {
     @State private var mealDetail: Meal?
     @State private var showExtra = false
     @State private var workoutDetail: ID?
+    @State private var flexSheet: FlexSheetRef?
     @AppStorage(WeeklyReview.seenKey) private var weeklySeen = ""
 
     var body: some View {
@@ -36,14 +37,19 @@ struct HomeView: View {
                             .background(LinearGradient(colors: [Theme.lime, Theme.accentDeep], startPoint: .leading, endPoint: .trailing), in: Capsule())
                         }
                         .buttonStyle(.plain)
-                    } else if date == Clock.today(), let d = app.data.workoutFor(date), !d.is_rest,
-                              !app.data.workout_sessions.contains(where: { $0.date == date && $0.workout_day_id == d.id && $0.status == "completed" }) {
-                        NavigationLink { WorkoutDayPage(day: d) { if app.data.openSession == nil { app.startWorkout(d) }; openLive() } } label: {
-                            TodayHero(day: d, eyebrow: "האימון של היום" + (d.time.map { " · \($0)" } ?? "")) {
-                                Button { app.startWorkout(d); openLive() } label: { Label("התחלת אימון", systemImage: "play.fill") }.buttonStyle(.primary)
+                    } else if date == Clock.today(), let d = app.data.workoutFor(date), !d.is_rest {
+                        if app.data.busyMinutes(date) != nil {
+                            // A busy day: the short version, calmly (and its done state once it is done).
+                            BusyDayCard(day: d, openLive: openLive)
+                        } else if !app.data.workout_sessions.contains(where: { $0.date == date && $0.workout_day_id == d.id && $0.status == "completed" }) {
+                            NavigationLink { WorkoutDayPage(day: d) { if app.data.openSession == nil { app.startWorkout(d) }; openLive() } } label: {
+                                TodayHero(day: d, eyebrow: "האימון של היום" + (d.time.map { " · \($0)" } ?? "")) {
+                                    Button { app.startWorkout(d); openLive() } label: { Label("התחלת אימון", systemImage: "play.fill") }.buttonStyle(.primary)
+                                }
                             }
+                            .buttonStyle(.plain)
+                            FlexChipsRow(day: d, date: date) { flexSheet = FlexSheetRef(mode: .day(d)) }
                         }
-                        .buttonStyle(.plain)
                     }
                     NavigationLink { RingsDetailView(date: date) } label: { DailyRings(date: date) }.buttonStyle(.plain)
                     if date == Clock.today() { WeeklyHomeSlot(placement: .top) }
@@ -78,6 +84,7 @@ struct HomeView: View {
                 }
             }
             .sheet(item: $timeEdit) { it in TimeEditSheet(item: it, date: date) }
+            .sheet(item: $flexSheet) { r in FlexWorkoutSheet(mode: r.mode, onStarted: openLive) }
             .sheet(item: $mealDetail) { m in MealLogSheet(meal: m, date: date) }
             .sheet(isPresented: $showExtra) { FoodPickerSheet(title: "מה אכלת?") { item in app.logExtraFood(item, date: date) } }
         }

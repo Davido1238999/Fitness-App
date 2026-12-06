@@ -155,7 +155,10 @@ extension AppStore {
                 guard let meal = data.mealsFor(a.date).first(where: { $0.id == a.id }) else { continue }
                 if a.kind == "meal_eaten" { markMealEaten(meal, date: a.date) } else { skipMeal(meal, date: a.date) }
             case "set_done":
-                guard let row = data.workout_day_exercises.first(where: { $0.id == a.id }) else { continue }
+                // Plan rows, or the rows of a flexible workout ("flex:<i>"), open or about to start.
+                guard let row = data.workout_day_exercises.first(where: { $0.id == a.id })
+                    ?? data.openSession.flatMap({ s in data.plannedRows(s).first { $0.id == a.id } })
+                    ?? data.todayRows(a.date)?.first(where: { $0.id == a.id }) else { continue }
                 let day = data.workout_days.first { $0.id == row.workout_day_id }
                 let session = startWorkout(day)
                 let index = data.workout_sets.filter { $0.session_id == session.id && $0.exercise_id == row.exercise_id }.count
@@ -302,8 +305,13 @@ extension AppStore {
     // MARK: Live workout
 
     @discardableResult
-    func startWorkout(_ day: WorkoutDay?, name: String? = nil) -> WorkoutSession {
+    func startWorkout(_ day: WorkoutDay?, name: String? = nil, forceFull: Bool = false) -> WorkoutSession {
         if let open = data.openSession { return open }
+        // A busy day: today's planned workout starts as its short version, from every entry point.
+        if !forceFull, name == nil, let day, !day.is_rest, day.id == data.workoutFor(Clock.today())?.id,
+           let m = data.busyMinutes(Clock.today()) {
+            return startFlexWorkout(flexPlan(for: day, minutes: m, place: data.defaultPlace))
+        }
         let s = WorkoutSession(id: newID(), user_id: userId, workout_day_id: day?.id, name: name ?? day?.name ?? "אימון חופשי",
                                date: Clock.today(), started_at: Clock.nowISO(), ended_at: nil, status: "in_progress", notes: nil)
         upsert(\.workout_sessions, .workout_sessions, s)

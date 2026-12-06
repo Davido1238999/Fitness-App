@@ -98,9 +98,14 @@ enum Schedule {
         if let day = s.workoutFor(date), !day.is_rest {
             let key = "workout:\(day.id)"
             let session = s.workout_sessions.filter { $0.date == date && $0.workout_day_id == day.id }.max { $0.started_at < $1.started_at }
-            let count = s.dayExercises(day.id).count
+            var count = s.dayExercises(day.id).count
+            var detail = "\(count) תרגילים, כ-\(day.est_minutes) דק׳"
+            if let p = s.flexPreview(date) {
+                count = p.rows.count
+                detail = "יום עמוס · גרסה קצרה, כ-\(p.estMinutes) דק׳"
+            }
             let time = override(key) ?? day.time
-            items.append(TimelineItem(key: key, kind: .workout, title: day.name, detail: "\(count) תרגילים, כ-\(day.est_minutes) דק׳",
+            items.append(TimelineItem(key: key, kind: .workout, title: day.name, detail: detail,
                                       time: time, plannedTime: day.time,
                                       status: status(time, done: session?.status == "completed", skipped: false, snoozedUntil: nil),
                                       day: day, session: session))

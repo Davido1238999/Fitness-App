@@ -59,7 +59,8 @@ struct DailyRings: View {
             return sum + max(0, Int(b.timeIntervalSince(a) / 60))
         }
         let rest = day?.is_rest == true && sessions.isEmpty
-        let goal = max(10, day.flatMap { $0.is_rest ? nil : $0.est_minutes } ?? 30)
+        // A busy day or a flexible workout aims at its short version.
+        let goal = app.data.trainingGoal(date)
 
         return [
             Ring(id: "food", title: "תזונה", value: "\(Int(kcal).formatted()) / \(Int(kcalTarget).formatted())",

@@ -19,6 +19,7 @@ struct LiveWorkoutView: View {
     private enum PendingEnd { case finish, abandon }
     @State private var pr: String?
     @State private var detail: Exercise?
+    @State private var showShorten = false
 
     var body: some View {
         NavigationStack {
@@ -39,7 +40,7 @@ struct LiveWorkoutView: View {
     }
 
     private func planned(_ s: WorkoutSession) -> [WorkoutDayExercise] {
-        s.workout_day_id.map { app.data.dayExercises($0) } ?? []
+        app.data.plannedRows(s)
     }
 
     private func exerciseIds(_ s: WorkoutSession) -> [ID] {
@@ -74,21 +75,21 @@ struct LiveWorkoutView: View {
                 } else if ids.isEmpty {
                     emptyState
                 } else {
-                    ForEach(ids, id: \.self) { id in
-                        if let row = planned(s).first(where: { $0.exercise_id == id }), Segment.applies(row.reps) {
-                            SegmentCard(session: s, exerciseId: id, plan: row)
+                    let flex = FlexStore.plan(for: s.id)
+                    ForEach(groups(ids, flex: flex), id: \.self) { group in
+                        if group.count == 2 {
+                            // A superset: both cards joined by a bar on the leading edge.
+                            VStack(alignment: .leading, spacing: 14) {
+                                ForEach(Array(group.enumerated()), id: \.element) { i, id in
+                                    card(s, id).accessibilityElement(children: .contain).accessibilityLabel("סופרסט עם \(app.data.exercise(group[1 - i])?.name_he ?? "")")
+                                }
+                            }
+                            .padding(.leading, 10)
+                            .overlay(alignment: .leading) {
+                                Capsule().fill(Theme.lime).frame(width: 3).padding(.vertical, 22).accessibilityHidden(true)
+                            }
                         } else {
-                        ExerciseLogCard(session: s, exerciseId: id, plan: planned(s).first { $0.exercise_id == id },
-                                        onLogged: { rest, prs in
-                                            startRest(rest)
-                                            if let p = prs.first {
-                                                Haptics.success()
-                                                withAnimation(.spring) {
-                                                    pr = "שיא חדש! \(Training.prLabel(p.kind)): \(p.value.clean)" + (p.previous.map { " (קודם \($0.clean))" } ?? "")
-                                                }
-                                            }
-                                        },
-                                        onInfo: { detail = app.data.exercise(id) })
+                            ForEach(group, id: \.self) { id in card(s, id) }
                         }
                     }
                     Button { showPicker = true } label: { Label("הוספת תרגיל", systemImage: "plus").frame(maxWidth: .infinity) }
@@ -118,7 +119,7 @@ struct LiveWorkoutView: View {
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button { dismiss() } label: {
-                    HStack(spacing: 4) { Image(systemName: "chevron.down"); Text("מזער") }
+                    HStack(spacing: 4) { Image(systemName: "chevron.down"); Text("הסתרה") }
                         .font(.system(size: 15, weight: .semibold)).padding(.horizontal, 4)
                 }
                     .accessibilityHint("האימון ממשיך ברקע")
@@ -126,6 +127,10 @@ struct LiveWorkoutView: View {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
                     Button { showPicker = true } label: { Label("הוספת תרגיל", systemImage: "plus") }
+                    // Only a workout with a plan behind it can be cut down.
+                    if !planned(s).isEmpty {
+                        Button { showShorten = true } label: { Label("קיצור האימון", systemImage: "timer") }
+                    }
                     Button(role: .destructive) { confirmAbandon = true } label: { Label("ביטול האימון", systemImage: "trash") }
                 } label: { Image(systemName: "ellipsis.circle") }
                 .accessibilityLabel("אפשרויות")
@@ -136,6 +141,7 @@ struct LiveWorkoutView: View {
             extra.append(ex.id)
         } }
         .sheet(item: $detail) { ex in NavigationStack { ExerciseDetailView(exercise: ex) } }
+        .sheet(isPresented: $showShorten) { FlexWorkoutSheet(mode: .shortenOpen(s)) }
         .alert("לסיים את האימון?", isPresented: $showFinish) {
             TextField("הערות (לא חובה)", text: $notes)
             Button("סיום ושמירה") { pendingEnd = .finish }
@@ -187,6 +193,38 @@ struct LiveWorkoutView: View {
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
     }
 
+    /// Cards in order, with the two exercises of a superset in one group.
+    private func groups(_ ids: [ID], flex: FlexPlan?) -> [[ID]] {
+        var out: [[ID]] = []
+        var i = 0
+        while i < ids.count {
+            if let p = flex?.pair(of: ids[i]), i + 1 < ids.count, flex?.pair(of: ids[i + 1]) == p {
+                out.append([ids[i], ids[i + 1]]); i += 2
+            } else {
+                out.append([ids[i]]); i += 1
+            }
+        }
+        return out
+    }
+
+    @ViewBuilder private func card(_ s: WorkoutSession, _ id: ID) -> some View {
+        if let row = planned(s).first(where: { $0.exercise_id == id }), Segment.applies(row.reps) {
+            SegmentCard(session: s, exerciseId: id, plan: row)
+        } else {
+            ExerciseLogCard(session: s, exerciseId: id, plan: planned(s).first { $0.exercise_id == id },
+                            onLogged: { rest, prs in
+                                startRest(rest)
+                                if let p = prs.first {
+                                    Haptics.success()
+                                    withAnimation(.spring) {
+                                        pr = "שיא חדש! \(Training.prLabel(p.kind)): \(p.value.clean)" + (p.previous.map { " (קודם \($0.clean))" } ?? "")
+                                    }
+                                }
+                            },
+                            onInfo: { detail = app.data.exercise(id) })
+        }
+    }
+
     private func tapFinish(_ s: WorkoutSession) {
         Haptics.tap()
         if sets(s).isEmpty { confirmEmpty = true } else { showFinish = true }
@@ -204,6 +242,12 @@ struct LiveWorkoutView: View {
                 Text("מתבצע עכשיו").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.fg2)
             }
             Text(s.name).font(.system(size: 24, weight: .bold))
+            if let p = FlexStore.plan(for: s.id) {
+                Label("גרסה קצרה · \(p.estMinutes) דק׳", systemImage: "timer")
+                    .font(.system(size: 13)).foregroundStyle(Theme.fg2)
+                    .padding(.horizontal, 10).padding(.vertical, 5)
+                    .background(Theme.s3, in: Capsule())
+            }
             TimelineView(.periodic(from: .now, by: 1)) { ctx in
                 let start = Clock.parseISO(s.started_at) ?? ctx.date
                 Text(Clock.duration(Int(ctx.date.timeIntervalSince(start))))
@@ -231,7 +275,7 @@ struct LiveWorkoutView: View {
                 HStack(spacing: 8) {
                     stat(Segment.clock(active), "זמן פעיל")
                     stat("\(all.count)/\(total)", "קטעים")
-                    stat("\(s.workout_day_id.flatMap { id in app.data.workout_days.first { $0.id == id }?.est_minutes } ?? 0)", "דק׳ מתוכנן")
+                    stat("\(app.data.plannedMinutes(s))", "דק׳ מתוכנן")
                 }
             } else if plan.isEmpty && s.isRun(app.data) {
                 EmptyView()   // the GPS card below carries the numbers
@@ -392,6 +436,10 @@ struct ExerciseLogCard: View {
                     if let plan {
                         Text("\(plan.sets) × \(plan.reps)" + (plan.weight_kg.map { " · \($0.clean) ק״ג" } ?? "") + " · מנוחה \(plan.rest_sec) שנ׳")
                             .font(.system(size: 13).monospacedDigit()).foregroundStyle(Theme.fg2).lineLimit(1).minimumScaleFactor(0.8)
+                    }
+                    // Flexible workouts: supersets, swaps and the like.
+                    if let n = plan?.notes, plan?.id.hasPrefix("flex:") == true {
+                        Text(n).font(.system(size: 13)).foregroundStyle(Theme.fg2).fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 Spacer(minLength: 0)

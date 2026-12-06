@@ -64,6 +64,10 @@ struct SegmentCard: View {
                 Text("\(plan.sets) × \(plan.reps)" + (plan.rest_sec > 0 ? " · התאוששות \(Segment.clock(plan.rest_sec))" : ""))
                     .font(.system(size: 13)).foregroundStyle(Theme.fg2)
             }
+            // Flexible workouts: why this row looks the way it does (a stand-in for a machine, and so on).
+            if let n = plan.notes, plan.id.hasPrefix("flex:") {
+                Text(n).font(.system(size: 13)).foregroundStyle(Theme.fg2).fixedSize(horizontal: false, vertical: true)
+            }
 
             if complete {
                 Text("הקטע הושלם").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.good)
@@ -77,7 +81,7 @@ struct SegmentCard: View {
         .onAppear {
             // -segAutoStart: starts the first timed segment (screenshots).
             if ProcessInfo.processInfo.arguments.contains("-segAutoStart"), phase == .idle, done.isEmpty, length != nil,
-               app.data.dayExercises(session.workout_day_id ?? "").first?.exercise_id == exerciseId {
+               app.data.plannedRows(session).first?.exercise_id == exerciseId {
                 startWork()
             }
         }

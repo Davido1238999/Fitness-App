@@ -16,6 +16,7 @@ struct FitflowApp: App {
         if ProcessInfo.processInfo.arguments.contains("-progressionDump") { PlanBuilder.dump() }
         if ProcessInfo.processInfo.arguments.contains("-smokeSample") { SmokeStore.state = .sample }
         if ProcessInfo.processInfo.arguments.contains("-weeklySelfTest") { WeeklyReviewDebug.selfTest() }
+        if ProcessInfo.processInfo.arguments.contains("-flexSelfTest") { FlexBuilder.selfTest() }
         if ProcessInfo.processInfo.arguments.contains("-weeklyUnseen") { UserDefaults.standard.removeObject(forKey: WeeklyReview.seenKey) }
         #endif
     }
@@ -208,6 +209,21 @@ struct MainTabs: View {
                 try? await Task.sleep(for: .seconds(1))
                 WeeklyReviewDebug.dump(app)
             }
+            // -busyToday marks today as a busy day (15 min); -busyClear removes every busy-day row.
+            if ProcessInfo.processInfo.arguments.contains("-busyToday") {
+                // After the launch reload (becoming active reloads from disk).
+                try? await Task.sleep(for: .seconds(2.5))
+                app.setBusyDay(Clock.today(), minutes: 15, quiet: true)
+            }
+            // -busyDate <yyyy-MM-dd>: the same for another date (to check that day's reminders).
+            if let i = ProcessInfo.processInfo.arguments.firstIndex(of: "-busyDate"), i + 1 < ProcessInfo.processInfo.arguments.count {
+                try? await Task.sleep(for: .seconds(2.5))
+                app.setBusyDay(ProcessInfo.processInfo.arguments[i + 1], minutes: 15, quiet: true)
+            }
+            if ProcessInfo.processInfo.arguments.contains("-busyClear") {
+                try? await Task.sleep(for: .seconds(2.5))
+                app.remove(\.daily_habits, .daily_habits, ids: app.data.daily_habits.filter { $0.habit == FlexStore.busyHabit }.map(\.id))
+            }
         }
         #endif
         .task {
@@ -220,13 +236,27 @@ struct MainTabs: View {
             await Notifications.reschedule(app.data)
             #if DEBUG
             if ProcessInfo.processInfo.arguments.contains("-notifDump") {
+                // Let -busyToday / -busyClear land first.
+                try? await Task.sleep(for: .seconds(4))
+                await Notifications.reschedule(app.data)
                 let ids = await UNUserNotificationCenter.current().pendingNotificationRequests()
-                    .filter { $0.identifier.contains("supp") || $0.identifier.contains("weekly") }
+                    .filter { $0.identifier.contains("supp") || $0.identifier.contains("weekly") || $0.identifier.contains("workout")
+                        || $0.identifier.contains("-follow") }
+                    .sorted { $0.identifier < $1.identifier }
                 for r in ids {
                     let when = (r.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate().map { Clock.iso($0) } ?? "-"
                     NSLog("NOTIF %@ | %@ | %@ | %@", r.identifier, r.content.title, r.content.categoryIdentifier, when)
                 }
-                NSLog("NOTIF total=%d authorized=%d", ids.count, await Notifications.isAuthorized() ? 1 : 0)
+                let authorized = await Notifications.isAuthorized()
+                NSLog("NOTIF total=%d authorized=%d", ids.count, authorized ? 1 : 0)
+                if !authorized {
+                    // No permission (e.g. -skipNotifPrompt): list what would be scheduled instead.
+                    let would = Notifications.preview(app.data)
+                        .filter { $0.id.contains("supp") || $0.id.contains("weekly") || $0.id.contains("workout") || $0.id.contains("-follow") }
+                        .sorted { $0.id < $1.id }
+                    for r in would { NSLog("NOTIF-PREVIEW %@ | %@ | %@ | %@", r.id, r.title, r.body, Clock.iso(r.date)) }
+                    NSLog("NOTIF-PREVIEW total=%d", would.count)
+                }
             }
             #endif
             await Health.shared.sync(into: app)

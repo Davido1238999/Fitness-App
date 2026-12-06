@@ -73,7 +73,6 @@ extension WorkoutSession {
     /// Runs get the GPS card: a free run, or a plan day with running in it.
     func isRun(_ data: Snapshot) -> Bool {
         if name.contains("ריצ") { return true }
-        guard let day = workout_day_id else { return false }
-        return data.dayExercises(day).contains { data.exercise($0.exercise_id)?.name_he.contains("ריצ") == true }
+        return data.plannedRows(self).contains { data.exercise($0.exercise_id)?.name_he.contains("ריצ") == true }
     }
 }

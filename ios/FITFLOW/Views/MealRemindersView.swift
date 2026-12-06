@@ -89,7 +89,7 @@ struct RemindersPreview: View {
 #endif
 
 #if DEBUG
-/// -livePreview [-liveEmpty]: the live workout screen, presented as in the app.
+/// -livePreview [-liveEmpty] [-flexLive <minutes>]: the live workout screen, presented as in the app.
 struct LivePreview: View {
     @Environment(AppStore.self) private var app
     @State private var show = false
@@ -111,6 +111,15 @@ struct LivePreview: View {
 
     private func start() {
         if let open = app.data.openSession { app.abandonWorkout(open.id) }
+        let args = ProcessInfo.processInfo.arguments
+        if let i = args.firstIndex(of: "-flexLive"), i + 1 < args.count, let m = Int(args[i + 1]) {
+            // A flexible version of today's workout (or the first plan day) at home.
+            let d = app.data.workoutFor(Clock.today()).flatMap { $0.is_rest ? nil : $0 }
+                ?? app.data.workout_days.first { !$0.is_rest && !app.data.dayExercises($0.id).isEmpty && app.data.activeWorkoutPlan?.id == $0.plan_id }
+            app.startFlexWorkout(app.flexPlan(for: d, minutes: m, place: .home))
+            show = true
+            return
+        }
         var day: WorkoutDay? = nil
         if ProcessInfo.processInfo.arguments.contains("-liveRun") {
             // A running interval day from the plan builder (saved as a template, so the active plan is untouched).

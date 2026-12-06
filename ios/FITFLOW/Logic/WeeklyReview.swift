@@ -449,7 +449,7 @@ enum WeeklyReview {
                 || (water[d] ?? 0) > 0
                 || sessions.contains { $0.date == d && ($0.status == "completed" || $0.status == "abandoned") }
                 || weights.contains { $0.date == d }
-                || habitsInWeek.contains { $0.date == d && $0.value > 0 }
+                || habitsInWeek.contains { $0.date == d && $0.value > 0 && $0.habit != "busy_day" }
                 || smokeDays.contains(d)
             if any { s.activeSet.insert(d) }
         }
@@ -466,7 +466,7 @@ enum WeeklyReview {
         if let m = d.water_logs.map(\.date).min() { dates.append(m) }
         if let m = d.workout_sessions.filter({ $0.status == "completed" || $0.status == "abandoned" }).map(\.date).min() { dates.append(m) }
         if let m = d.body_measurements.filter({ $0.weight_kg != nil }).map(\.date).min() { dates.append(m) }
-        if let m = d.daily_habits.filter({ $0.value > 0 }).map(\.date).min() { dates.append(m) }
+        if let m = d.daily_habits.filter({ $0.value > 0 && $0.habit != "busy_day" }).map(\.date).min() { dates.append(m) }
         if includeAccount, let p = createdDay(d.profile?.created_at) { dates.append(p) }
         guard let min = dates.min() else { return nil }
         return WeekRange(start: Clock.weekStart(min))
@@ -957,7 +957,7 @@ enum WeeklyReview {
                 ? t("try.noWorkouts", .workouts, "figure.run", "אימון אחד קצר בתחילת השבוע", "20 דקות מספיקות כדי לחזור לשגרה.")
                 : t("try.noWorkouts", .workouts, "figure.run", "לקבוע שני אימונים קבועים", "למשל ראשון ורביעי. תוכנית אימונים במסך האימונים תזכיר בזמן.")
         case .abandoned:
-            return t("try.abandoned", .workouts, "timer", "גרסה קצרה לימים עמוסים", "כשאין זמן לאימון מלא, שני התרגילים הראשונים כבר שווים הרבה.")
+            return t("try.abandoned", .workouts, "timer", "גרסה קצרה לימים עמוסים", "כשאין זמן לאימון מלא, אפשר לבחור 'אימון גמיש' או לסמן 'יום עמוס'. גם 10 דקות נספרות.")
         case .protein(let gap):
             let text: String
             if let sp = i.supplements.first(where: { ($0.macros?.protein_g ?? 0) >= 15 }) {
