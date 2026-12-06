@@ -217,11 +217,12 @@ struct TimelineRow: View {
                 if item.status == .done || item.status == .skipped {
                     Button("ביטול סימון") { app.clearMealLog(meal, date: date) }.buttonStyle(.secondary)
                 } else {
+                    // Compact chips that never wrap: "אכלתי" is the main one, so it is filled.
                     Button { Haptics.success(); app.markMealEaten(meal, date: date) } label: { Label("אכלתי", systemImage: "checkmark") }
-                        .buttonStyle(SecondaryButtonStyle(tint: Theme.lime))
-                    Button("שינויים") { onOpen() }.buttonStyle(.secondary)
-                    Button("עוד 15 דק׳") { app.snoozeMeal(meal, date: date) }.buttonStyle(.secondary)
-                    Button("דלג") { app.skipMeal(meal, date: date) }.buttonStyle(.secondary)
+                        .buttonStyle(ChipButtonStyle(filled: true))
+                    Button("שינויים") { onOpen() }.buttonStyle(ChipButtonStyle())
+                    Button("עוד 15 דק׳") { app.snoozeMeal(meal, date: date) }.buttonStyle(ChipButtonStyle())
+                    Button("דלג") { app.skipMeal(meal, date: date) }.buttonStyle(ChipButtonStyle())
                 }
             }
             .font(.system(size: 14))

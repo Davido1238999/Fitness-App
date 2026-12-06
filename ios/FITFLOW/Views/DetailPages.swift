@@ -415,6 +415,12 @@ struct DebugPage: View {
             case "water": WaterDetailView(date: Clock.today())
             case "habit": HabitDetailView(key: "steps", name: "צעדים", icon: "figure.walk", date: Clock.today())
             case "history": TrainingLogView()
+            case "timeline":
+                ScrollView { VStack(spacing: 12) {
+                    ForEach(Schedule.timeline(app.data, date: Clock.today())) { it in
+                        TimelineRow(item: it, isNext: false, date: Clock.today(), onTime: {}, onOpen: {}, onStart: {})
+                    }
+                }.padding(16) }.background(ScreenBackground())
             default:
                 if let d = app.data.workoutFor(Clock.today()) { WorkoutDayPage(day: d) {} } else { ProgressView() }
             }

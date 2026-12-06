@@ -7,6 +7,8 @@ struct HeroCard<Actions: View>: View {
     var title: String
     var subtitle: String? = nil
     var symbol: String
+    /// A photo from the asset catalog; when set it replaces the figure.
+    var image: String? = nil
     var pills: [(String, String)] = []
     @ViewBuilder var actions: Actions
 
@@ -15,6 +17,15 @@ struct HeroCard<Actions: View>: View {
             ZStack(alignment: .bottomLeading) {
                 LinearGradient(colors: [Color(hex: 0x7a0f19), Color(hex: 0x3a0a10), Color(hex: 0x161214)],
                                startPoint: .topTrailing, endPoint: .bottomLeading)
+                if let image {
+                    // Overlay on a flexible colour, so the photo never widens the card.
+                    Color.clear
+                        .overlay(Image(image).resizable().scaledToFill(), alignment: .center)
+                        .clipped()
+                        .accessibilityHidden(true)
+                    LinearGradient(colors: [.clear, .black.opacity(0.55)], startPoint: .leading, endPoint: .trailing)
+                        .environment(\.layoutDirection, .leftToRight)
+                } else {
                 // The "photo": a large figure with a soft glow behind it.
                 Circle().fill(Theme.lime.opacity(0.35)).frame(width: 220).blur(radius: 60)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).offset(x: 40, y: -40)
@@ -24,6 +35,7 @@ struct HeroCard<Actions: View>: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                     .padding(.top, 14).padding(.trailing, 12)
                     .accessibilityHidden(true)
+                }
                 LinearGradient(colors: [.clear, .black.opacity(0.65)], startPoint: .center, endPoint: .bottom)
                 VStack(alignment: .leading, spacing: 8) {
                     Text(eyebrow).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.75))
@@ -99,6 +111,16 @@ extension WorkoutDay {
         if g.contains("legs") || g.contains("quads") || g.contains("glutes") { return "figure.strengthtraining.functional" }
         return "figure.strengthtraining.traditional"
     }
+
+    /// The generated photo that matches this workout.
+    var heroImage: String {
+        switch heroSymbol {
+        case "figure.run": return "hero_run"
+        case "figure.core.training": return "hero_core"
+        case "figure.strengthtraining.functional": return "hero_legs"
+        default: return "hero_strength"
+        }
+    }
 }
 
 /// Light capsule (like a "Log in" button on the reference): ending a workout, secondary emphasis.
@@ -125,6 +147,24 @@ struct CircleIconStyle: ButtonStyle {
             .background(Theme.s3.opacity(configuration.isPressed ? 0.5 : 0.85), in: Circle())
             .overlay(Circle().stroke(.white.opacity(0.08)))
             .scaleEffect(configuration.isPressed ? 0.92 : 1)
+            .animation(.spring(duration: 0.25, bounce: 0.4), value: configuration.isPressed)
+    }
+}
+
+/// Small capsule action on a card row (one line, never wraps).
+struct ChipButtonStyle: ButtonStyle {
+    var filled = false
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 14, weight: filled ? .semibold : .medium))
+            .lineLimit(1).fixedSize()
+            .padding(.horizontal, 12).frame(height: 38)
+            .foregroundStyle(filled ? .white : Theme.fg)
+            .background(filled ? AnyShapeStyle(LinearGradient(colors: [Theme.lime, Color(hex: 0xb81c2a)], startPoint: .top, endPoint: .bottom))
+                               : AnyShapeStyle(Theme.s3.opacity(0.9)), in: Capsule())
+            .overlay(Capsule().stroke(.white.opacity(filled ? 0 : 0.07)))
+            .opacity(configuration.isPressed ? 0.75 : 1)
+            .scaleEffect(configuration.isPressed ? 0.95 : 1)
             .animation(.spring(duration: 0.25, bounce: 0.4), value: configuration.isPressed)
     }
 }

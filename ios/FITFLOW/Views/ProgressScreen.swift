@@ -163,8 +163,13 @@ struct MeasurementSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    RulerPicker(value: Binding(get: { m.weight_kg ?? lastWeight }, set: { m.weight_kg = $0 }),
+                                range: 35...200, step: 0.1, unit: "ק״ג")
+                        .padding(.vertical, 8)
+                        .listRowBackground(Color.clear)
+                }
                 DatePicker("תאריך", selection: $day, in: ...Date(), displayedComponents: .date)
-                row("משקל (ק״ג)", \.weight_kg)
                 row("אחוז שומן", \.body_fat_pct)
                 row("היקף מותניים (ס״מ)", \.waist_cm)
                 row("היקף חזה (ס״מ)", \.chest_cm)
@@ -190,6 +195,10 @@ struct MeasurementSheet: View {
                 }
             }
         }
+    }
+
+    private var lastWeight: Double {
+        app.data.body_measurements.filter { $0.weight_kg != nil }.max { $0.date < $1.date }?.weight_kg ?? app.profile?.current_weight_kg ?? 75
     }
 
     private func row(_ label: String, _ kp: WritableKeyPath<BodyMeasurement, Double?>) -> some View {

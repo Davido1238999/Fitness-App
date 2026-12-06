@@ -7,6 +7,7 @@ import Foundation
 enum DemoData {
     static func seedIfNeeded(_ app: AppStore) {
         guard ProcessInfo.processInfo.arguments.contains("-demoData"), app.data.activeNutritionPlan == nil else { return }
+        if app.profile == nil { app.createProfile(name: "דוד") }
         app.updateProfile { p in
             p.calorie_target = 2300; p.protein_target_g = 160; p.carbs_target_g = 250; p.fat_target_g = 70
             p.water_goal_ml = 2500

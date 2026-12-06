@@ -28,6 +28,7 @@ struct FitflowApp: App {
         else if ProcessInfo.processInfo.arguments.contains("-livePreview") { LivePreview() }
         else if ProcessInfo.processInfo.arguments.contains("-planBuilderPreview") { PlanBuilderView() }
         else if let i = ProcessInfo.processInfo.arguments.firstIndex(of: "-pagePreview") { DebugPage(name: ProcessInfo.processInfo.arguments[i + 1]) }
+        else if let i = ProcessInfo.processInfo.arguments.firstIndex(of: "-onboardPreview") { ZStack { ScreenBackground(); OnboardingView(step: Int(ProcessInfo.processInfo.arguments[i + 1]) ?? 0) } }
         else if ProcessInfo.processInfo.arguments.contains("-smokePreview") { NavigationStack { SmokingView() } }
         else if ProcessInfo.processInfo.arguments.contains("-mealRemindersPreview") { RemindersPreview() }
         else if ProcessInfo.processInfo.arguments.contains("-widgetPreview") { WidgetGallery() }
@@ -190,22 +191,142 @@ struct MainTabs: View {
 
 struct OnboardingView: View {
     @Environment(AppStore.self) private var app
+    @State var step = 0
     @State private var name = ""
+    @State private var height = 175
+    @State private var weight = 75.0
+    @State private var goal: String?
     @State private var showCloud = false
+    @FocusState private var nameFocused: Bool
+
+    private let goals: [(String, String)] = [("muscle_gain", "בניית שריר"), ("strength", "כוח"), ("fat_loss", "ירידה בשומן"),
+                                             ("recomp", "חיטוב"), ("endurance", "סיבולת")]
+    private var canNext: Bool { step != 0 || !name.trimmingCharacters(in: .whitespaces).isEmpty }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(spacing: 0) {
+            HStack(spacing: 4) {
+                ForEach(0..<4, id: \.self) { i in
+                    Capsule().fill(i <= step ? Theme.lime : Color.white.opacity(0.15)).frame(height: 4)
+                }
+            }
+            .padding(.horizontal, 24).padding(.top, 12)
+            .animation(.spring(duration: 0.4), value: step)
+
+            VStack(spacing: 8) {
+                Text(["איך לקרוא לך?", "מה הגובה שלך?", "מה המשקל שלך היום?", "מה המטרה שלך?"][step])
+                    .font(.system(size: 26, weight: .bold))
+                Text(["תזונה, אימונים והתקדמות במקום אחד.", "עוזר לחשב יעדים מדויקים יותר.",
+                      "ממנו נמדוד את ההתקדמות לאורך הזמן.", "בוחרים כיוון, ואפשר לשנות בכל רגע."][step])
+                    .font(.system(size: 15)).foregroundStyle(Theme.fg2).multilineTextAlignment(.center)
+            }
+            .padding(.top, 36).padding(.horizontal, 24)
+            .id(step)
+            .transition(.asymmetric(insertion: .move(edge: .leading).combined(with: .opacity), removal: .opacity))
+
             Spacer()
-            Text("FITFLOW").font(.system(size: 44, weight: .heavy)).foregroundStyle(Theme.lime)
-            Text("תזונה, אימונים והתקדמות במקום אחד. התוכנית שלך נשארת שלך: האפליקציה לא משנה אותה בלי אישור.")
-                .font(.system(size: 17)).foregroundStyle(Theme.fg2)
-            Field(label: "איך לקרוא לך?", text: $name, placeholder: "שם")
-            Button("בוא נתחיל") { app.createProfile(name: name.trimmingCharacters(in: .whitespaces)) }
-                .buttonStyle(.primary).disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
-            Button("יש לי כבר חשבון באתר") { showCloud = true }.buttonStyle(.secondary).frame(maxWidth: .infinity)
+            Group {
+                switch step {
+                case 0:
+                    TextField("שם", text: $name)
+                        .font(.system(size: 22, weight: .semibold)).multilineTextAlignment(.center)
+                        .padding(.vertical, 16).padding(.horizontal, 20)
+                        .background(Theme.s2, in: Capsule()).overlay(Capsule().stroke(.white.opacity(0.08)))
+                        .focused($nameFocused).submitLabel(.next).onSubmit(next)
+                        .padding(.horizontal, 32)
+                case 1: WheelPicker(value: $height, range: 120...220, unit: "ס״מ")
+                case 2: RulerPicker(value: $weight, range: 35...200, step: 0.1, unit: "ק״ג")
+                default:
+                    GoalChips(items: goals, selected: $goal).padding(.horizontal, 24)
+                }
+            }
+            .id("c\(step)")
+            .transition(.asymmetric(insertion: .move(edge: .leading).combined(with: .opacity), removal: .opacity))
             Spacer()
+
+            HStack(spacing: 12) {
+                if step > 0 {
+                    Button { withAnimation(.spring(duration: 0.4)) { step -= 1 } } label: { Image(systemName: "arrow.right") }
+                        .buttonStyle(CircleIconStyle(size: 50)).accessibilityLabel("חזרה")
+                }
+                Button(step == 3 ? "בוא נתחיל" : "הבא", action: next).buttonStyle(.primary).disabled(!canNext).opacity(canNext ? 1 : 0.5)
+            }
+            .padding(.horizontal, 24)
+            if step == 0 {
+                Button("יש לי כבר חשבון באתר") { showCloud = true }.font(.system(size: 15)).foregroundStyle(Theme.fg2).padding(.top, 14)
+            }
         }
-        .padding(24)
+        .padding(.bottom, 16)
         .sheet(isPresented: $showCloud) { CloudSettingsView() }
+        .onAppear { nameFocused = true }
+    }
+
+    private func next() {
+        guard canNext else { return }
+        Haptics.tap()
+        if step < 3 { nameFocused = false; withAnimation(.spring(duration: 0.4)) { step += 1 }; return }
+        app.createProfile(name: name.trimmingCharacters(in: .whitespaces))
+        app.updateProfile {
+            $0.height_cm = Double(height)
+            $0.current_weight_kg = weight
+            $0.goal = goal
+        }
+        let m = BodyMeasurement(id: newID(), user_id: app.userId, date: Clock.today(), weight_kg: weight, body_fat_pct: nil, waist_cm: nil,
+                                chest_cm: nil, arm_cm: nil, thigh_cm: nil, notes: nil)
+        app.saveMeasurement(m)
+    }
+}
+
+/// Chips that wrap onto lines; one can be selected.
+struct GoalChips: View {
+    var items: [(String, String)]
+    @Binding var selected: String?
+    var body: some View {
+        WrapLayout(spacing: 10) {
+            ForEach(items, id: \.0) { key, label in
+                Button { Haptics.tap(); selected = key } label: {
+                    Text(label).font(.system(size: 15, weight: .semibold))
+                        .padding(.horizontal, 18).padding(.vertical, 12)
+                        .foregroundStyle(selected == key ? .white : Theme.fg2)
+                        .background(selected == key ? AnyShapeStyle(LinearGradient(colors: [Theme.lime, Theme.accentDeep], startPoint: .top, endPoint: .bottom)) : AnyShapeStyle(Theme.s2), in: Capsule())
+                        .overlay(Capsule().stroke(.white.opacity(selected == key ? 0 : 0.08)))
+                        .scaleEffect(selected == key ? 1.05 : 1)
+                        .animation(.spring(duration: 0.3, bounce: 0.5), value: selected)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+}
+
+/// Lays children out in rows, wrapping like text, each row centred.
+struct WrapLayout: Layout {
+    var spacing: CGFloat = 8
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = rows(proposal.width ?? 320, subviews)
+        let h = rows.map { $0.map { subviews[$0].sizeThatFits(.unspecified).height }.max() ?? 0 }.reduce(0, +) + spacing * CGFloat(max(0, rows.count - 1))
+        return CGSize(width: proposal.width ?? 320, height: h)
+    }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in rows(bounds.width, subviews) {
+            let sizes = row.map { subviews[$0].sizeThatFits(.unspecified) }
+            let w = sizes.map(\.width).reduce(0, +) + spacing * CGFloat(row.count - 1)
+            var x = bounds.minX + (bounds.width - w) / 2
+            for (i, idx) in row.enumerated() {
+                subviews[idx].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(sizes[i]))
+                x += sizes[i].width + spacing
+            }
+            y += (sizes.map(\.height).max() ?? 0) + spacing
+        }
+    }
+    private func rows(_ width: CGFloat, _ subviews: Subviews) -> [[Int]] {
+        var rows: [[Int]] = [[]]; var x: CGFloat = 0
+        for i in subviews.indices {
+            let w = subviews[i].sizeThatFits(.unspecified).width
+            if x + w > width, !rows[rows.count - 1].isEmpty { rows.append([]); x = 0 }
+            rows[rows.count - 1].append(i); x += w + spacing
+        }
+        return rows
     }
 }

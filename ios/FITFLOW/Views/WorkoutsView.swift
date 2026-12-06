@@ -402,7 +402,7 @@ struct TodayHero<Actions: View>: View {
         let n = app.data.dayExercises(day.id).count
         let groups = day.muscle_groups.prefix(2).map { PlanBuilder.Group(rawValue: $0)?.title ?? Labels.muscle[$0] ?? $0 }
         HeroCard(eyebrow: eyebrow, title: day.name, subtitle: groups.isEmpty ? nil : groups.joined(separator: " · "),
-                 symbol: day.heroSymbol,
+                 symbol: day.heroSymbol, image: day.heroImage,
                  pills: [("bolt.fill", "\(n) תרגילים"), ("stopwatch", "\(day.est_minutes) דק׳")]) { actions }
     }
 }
