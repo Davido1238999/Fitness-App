@@ -6,9 +6,12 @@ struct LiveWorkoutView: View {
     @Environment(AppStore.self) private var app
     @Environment(\.dismiss) private var dismiss
     @State private var extra: [ID] = []
+    @State private var restStart: Date?
     @State private var restEnd: Date?
     @State private var showPicker = false
     @State private var showFinish = false
+    @State private var confirmEmpty = false
+    @State private var confirmAbandon = false
     @State private var notes = ""
     @State private var pr: String?
     @State private var detail: Exercise?
@@ -36,53 +39,77 @@ struct LiveWorkoutView: View {
         return ids
     }
 
+    private func sets(_ s: WorkoutSession) -> [WorkoutSet] { app.data.workout_sets.filter { $0.session_id == s.id } }
+
     private func content(_ s: WorkoutSession) -> some View {
-        ScrollView {
+        let ids = exerciseIds(s)
+        return ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                    let start = Clock.parseISO(s.started_at) ?? ctx.date
-                    HStack {
-                        VStack(alignment: .leading) {
-                            Text(s.name).font(.system(size: 22, weight: .bold))
-                            Text(Clock.duration(Int(ctx.date.timeIntervalSince(start)))).font(.system(size: 15).monospacedDigit()).foregroundStyle(Theme.fg2)
-                        }
-                        Spacer()
-                        if let end = restEnd, end > ctx.date {
-                            VStack(alignment: .trailing) {
-                                Text("מנוחה").font(.system(size: 12)).foregroundStyle(Theme.fg2)
-                                Text(Clock.duration(Int(end.timeIntervalSince(ctx.date).rounded(.up)))).font(.system(size: 28, weight: .bold).monospacedDigit()).foregroundStyle(Theme.lime)
-                            }
-                            .onTapGesture { restEnd = nil }
-                        }
-                    }
-                }
+                header(s)
+                restBanner
                 if let pr {
-                    HStack { Image(systemName: "trophy.fill"); Text(pr).fontWeight(.semibold) }
-                        .padding(12).frame(maxWidth: .infinity).foregroundStyle(Theme.limeInk).background(Theme.lime, in: RoundedRectangle(cornerRadius: Theme.rControl))
-                        .onTapGesture { self.pr = nil }
+                    HStack(spacing: 10) {
+                        Image(systemName: "trophy.fill")
+                        Text(pr).fontWeight(.semibold)
+                        Spacer(minLength: 0)
+                        Button { self.pr = nil } label: { Image(systemName: "xmark").font(.system(size: 13, weight: .bold)) }
+                            .accessibilityLabel("סגירה")
+                    }
+                    .padding(14).foregroundStyle(Theme.limeInk)
+                    .background(Theme.lime, in: RoundedRectangle(cornerRadius: Theme.rControl, style: .continuous))
+                    .transition(.scale.combined(with: .opacity))
                 }
-                ForEach(exerciseIds(s), id: \.self) { id in
-                    ExerciseLogCard(session: s, exerciseId: id, plan: planned(s).first { $0.exercise_id == id },
-                                    onLogged: { rest, prs in
-                                        startRest(rest)
-                                        if let p = prs.first {
-                                            Haptics.success()
-                                            pr = "שיא חדש! \(Training.prLabel(p.kind)): \(p.value.clean)" + (p.previous.map { " (קודם \($0.clean))" } ?? "")
-                                        }
-                                    },
-                                    onInfo: { detail = app.data.exercise(id) })
+                if ids.isEmpty {
+                    emptyState
+                } else {
+                    ForEach(ids, id: \.self) { id in
+                        ExerciseLogCard(session: s, exerciseId: id, plan: planned(s).first { $0.exercise_id == id },
+                                        onLogged: { rest, prs in
+                                            startRest(rest)
+                                            if let p = prs.first {
+                                                Haptics.success()
+                                                withAnimation(.spring) {
+                                                    pr = "שיא חדש! \(Training.prLabel(p.kind)): \(p.value.clean)" + (p.previous.map { " (קודם \($0.clean))" } ?? "")
+                                                }
+                                            }
+                                        },
+                                        onInfo: { detail = app.data.exercise(id) })
+                    }
+                    Button { showPicker = true } label: { Label("הוספת תרגיל", systemImage: "plus").frame(maxWidth: .infinity) }
+                        .buttonStyle(.secondary)
                 }
-                Button { showPicker = true } label: { Label("הוספת תרגיל", systemImage: "plus") }.buttonStyle(.secondary)
-                Button("סיום אימון") { showFinish = true }.buttonStyle(.primary).padding(.top, 8)
             }
             .padding(16)
+            .animation(.spring(duration: 0.3), value: restEnd)
         }
+        .scrollDismissesKeyboard(.interactively)
         .background(Theme.bg)
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: 0) {
+                Divider().overlay(Theme.line)
+                Button {
+                    if sets(s).isEmpty { confirmEmpty = true } else { showFinish = true }
+                } label: { Label("סיום אימון", systemImage: "flag.checkered") }
+                .buttonStyle(.danger)
+                .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 6)
+            }
+            .background(.ultraThinMaterial)
+        }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("מזעור") { dismiss() } }
-            ToolbarItem(placement: .destructiveAction) {
-                Menu { Button("ביטול האימון", role: .destructive) { app.abandonWorkout(s.id); dismiss() } } label: { Image(systemName: "ellipsis.circle") }
+            ToolbarItem(placement: .cancellationAction) {
+                Button { dismiss() } label: {
+                    HStack(spacing: 4) { Image(systemName: "chevron.down"); Text("מזער") }
+                        .font(.system(size: 15, weight: .semibold)).padding(.horizontal, 4)
+                }
+                    .accessibilityHint("האימון ממשיך ברקע")
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Menu {
+                    Button { showPicker = true } label: { Label("הוספת תרגיל", systemImage: "plus") }
+                    Button(role: .destructive) { confirmAbandon = true } label: { Label("ביטול האימון", systemImage: "trash") }
+                } label: { Image(systemName: "ellipsis.circle") }
+                .accessibilityLabel("אפשרויות")
             }
         }
         .sheet(isPresented: $showPicker) { ExercisePickerSheet { ex in
@@ -92,22 +119,150 @@ struct LiveWorkoutView: View {
         .sheet(item: $detail) { ex in NavigationStack { ExerciseDetailView(exercise: ex) } }
         .alert("לסיים את האימון?", isPresented: $showFinish) {
             TextField("הערות (לא חובה)", text: $notes)
-            Button("סיום ושמירה") { app.finishWorkout(s.id, notes: notes.isEmpty ? nil : notes); dismiss() }
-            Button("עוד לא", role: .cancel) {}
+            Button("סיום ושמירה") { cancelRest(); app.finishWorkout(s.id, notes: notes.isEmpty ? nil : notes); dismiss() }
+            Button("להמשיך להתאמן", role: .cancel) {}
+        } message: {
+            let all = sets(s)
+            Text("\(all.count) סטים · \(Int(all.reduce(0) { $0 + $1.weight_kg * Double($1.reps) }).formatted()) ק״ג נפח כולל")
         }
-        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
+        .confirmationDialog("עוד לא רשמת אף סט", isPresented: $confirmEmpty, titleVisibility: .visible) {
+            Button("ביטול האימון בלי לשמור", role: .destructive) { cancelRest(); app.abandonWorkout(s.id); dismiss() }
+            Button("להמשיך להתאמן", role: .cancel) {}
+        }
+        .confirmationDialog("לבטל את האימון?", isPresented: $confirmAbandon, titleVisibility: .visible) {
+            Button("ביטול האימון", role: .destructive) { cancelRest(); app.abandonWorkout(s.id); dismiss() }
+            Button("חזרה לאימון", role: .cancel) {}
+        } message: { Text("סטים שכבר נרשמו יישמרו ביומן.") }
+        .onAppear {
+            UIApplication.shared.isIdleTimerDisabled = true
+            // Rest started outside this screen (Live Activity, widget, watch).
+            if restEnd == nil, let end = LiveActivityBridge.restEnd, end > Date() { restStart = Date(); restEnd = end }
+            LiveActivityBridge.sync(app.data)
+        }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
     }
 
+    // MARK: Header
+
+    private func header(_ s: WorkoutSession) -> some View {
+        let all = sets(s)
+        let volume = all.reduce(0) { $0 + $1.weight_kg * Double($1.reps) }
+        let exercises = Set(all.map(\.exercise_id)).count
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Circle().fill(Theme.danger).frame(width: 8, height: 8)
+                Text("מתבצע עכשיו").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.fg2)
+            }
+            Text(s.name).font(.system(size: 24, weight: .bold))
+            TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                let start = Clock.parseISO(s.started_at) ?? ctx.date
+                Text(Clock.duration(Int(ctx.date.timeIntervalSince(start))))
+                    .font(.system(size: 40, weight: .bold, design: .rounded).monospacedDigit())
+                    .contentTransition(.numericText())
+            }
+            HStack(spacing: 8) {
+                stat("\(all.count)", "סטים")
+                stat(volume >= 1000 ? "\((volume / 1000).formatted(.number.precision(.fractionLength(1))))K" : "\(Int(volume))", "ק״ג נפח")
+                stat("\(exercises)", "תרגילים")
+            }
+        }
+    }
+
+    private func stat(_ value: String, _ label: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(value).font(.system(size: 18, weight: .bold).monospacedDigit())
+            Text(label).font(.system(size: 12)).foregroundStyle(Theme.fg2)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 12).padding(.vertical, 10)
+        .background(Theme.s1, in: RoundedRectangle(cornerRadius: Theme.rControl, style: .continuous))
+    }
+
+    // MARK: Rest
+
+    @ViewBuilder private var restBanner: some View {
+        if let end = restEnd, let start = restStart {
+            TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                let left = max(0, end.timeIntervalSince(ctx.date))
+                let total = max(1, end.timeIntervalSince(start))
+                HStack(spacing: 14) {
+                    ZStack {
+                        Circle().stroke(Theme.s3, lineWidth: 6)
+                        Circle().trim(from: 0, to: left / total).stroke(Theme.carbs, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                            .rotationEffect(.degrees(-90)).animation(.linear(duration: 1), value: left)
+                        Image(systemName: left > 0 ? "timer" : "bell.fill").foregroundStyle(Theme.carbs)
+                    }
+                    .frame(width: 48, height: 48)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(left > 0 ? "מנוחה" : "המנוחה נגמרה").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.fg2)
+                        Text(left > 0 ? Clock.duration(Int(left.rounded(.up))) : "לסט הבא")
+                            .font(.system(size: 28, weight: .bold).monospacedDigit()).foregroundStyle(Theme.carbs)
+                    }
+                    Spacer(minLength: 0)
+                    if left > 0 {
+                        Button("+15") { adjustRest(15) }.buttonStyle(SecondaryButtonStyle(tint: Theme.fg)).accessibilityLabel("עוד 15 שניות")
+                    }
+                    Button(left > 0 ? "דלג" : "סגירה") { cancelRest() }.buttonStyle(SecondaryButtonStyle(tint: Theme.fg2))
+                }
+                .padding(14)
+                .background(Theme.carbs.opacity(0.1), in: RoundedRectangle(cornerRadius: Theme.rCard, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: Theme.rCard, style: .continuous).stroke(Theme.carbs.opacity(0.35), lineWidth: 1))
+            }
+            .transition(.move(edge: .top).combined(with: .opacity))
+        }
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "dumbbell.fill").font(.system(size: 34)).foregroundStyle(Theme.lime)
+                .frame(width: 72, height: 72).background(Theme.lime.opacity(0.12), in: Circle())
+            Text("בוא נתחיל").font(.system(size: 20, weight: .bold))
+            Text("הוסיפו תרגיל ראשון כדי לרשום סטים. הטיימר כבר רץ.")
+                .font(.system(size: 15)).foregroundStyle(Theme.fg2).multilineTextAlignment(.center)
+            Button { showPicker = true } label: { Label("הוספת תרגיל", systemImage: "plus") }
+                .buttonStyle(.primary).padding(.top, 4)
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity)
+        .background(Theme.s1, in: RoundedRectangle(cornerRadius: Theme.rCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Theme.rCard, style: .continuous).stroke(Theme.line, lineWidth: 1))
+    }
+
     private func startRest(_ sec: Int) {
+        restStart = Date()
         restEnd = Date().addingTimeInterval(Double(sec))
+        scheduleRestNotification()
+        LiveActivityBridge.restEnd = restEnd
+        LiveActivityBridge.sync(app.data)
+    }
+
+    private func adjustRest(_ delta: Int) {
+        guard let end = restEnd else { return }
+        restEnd = end.addingTimeInterval(Double(delta))
+        LiveActivityBridge.restEnd = restEnd
+        LiveActivityBridge.sync(app.data)
+        Haptics.tap()
+        scheduleRestNotification()
+    }
+
+    private func cancelRest() {
+        restEnd = nil; restStart = nil
+        LiveActivityBridge.restEnd = nil
+        LiveActivityBridge.sync(app.data)
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["rest"])
+    }
+
+    private func scheduleRestNotification() {
+        guard let end = restEnd, end > Date() else { return }
         let c = UNMutableNotificationContent()
         c.title = "המנוחה נגמרה"
         c.body = "לסט הבא"
         c.sound = .default
+        c.interruptionLevel = .timeSensitive
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: ["rest"])
-        center.add(UNNotificationRequest(identifier: "rest", content: c, trigger: UNTimeIntervalNotificationTrigger(timeInterval: Double(sec), repeats: false)))
+        center.add(UNNotificationRequest(identifier: "rest", content: c,
+                                         trigger: UNTimeIntervalNotificationTrigger(timeInterval: end.timeIntervalSinceNow, repeats: false)))
     }
 }
 
@@ -118,50 +273,70 @@ struct ExerciseLogCard: View {
     var plan: WorkoutDayExercise?
     var onLogged: (Int, [Training.NewPR]) -> Void
     var onInfo: () -> Void
-    @State private var reps = ""
-    @State private var weight = ""
+    @State private var reps = 0
+    @State private var weight = 0.0
+    @State private var loaded = false
 
     var body: some View {
         let ex = app.data.exercise(exerciseId)
         let sets = app.data.workout_sets.filter { $0.session_id == session.id && $0.exercise_id == exerciseId }.sorted { $0.set_index < $1.set_index }
-        let last = lastTime()
+        let target = plan?.sets
+        let complete = target.map { sets.count >= $0 } ?? false
         Card {
-            HStack {
-                Text(ex?.name_he ?? "תרגיל").font(.system(size: 17, weight: .semibold))
-                Spacer()
-                Button(action: onInfo) { Image(systemName: "play.circle") }.foregroundStyle(Theme.lime)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                if complete { Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.lime) }
+                Text(ex?.name_he ?? "תרגיל").font(.system(size: 18, weight: .semibold)).lineLimit(2)
+                Spacer(minLength: 0)
+                if let target {
+                    Text("\(sets.count)/\(target)").font(.system(size: 14, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(complete ? Theme.lime : Theme.fg2)
+                }
+                Button(action: onInfo) { Image(systemName: "info.circle").font(.system(size: 18)).frame(width: 36, height: 36) }
+                    .foregroundStyle(Theme.fg2).accessibilityLabel("הסבר על התרגיל")
             }
             if let plan {
-                Text("יעד: \(plan.sets)×\(plan.reps)" + (plan.weight_kg.map { " · \($0.clean) ק״ג" } ?? "") + " · מנוחה \(plan.rest_sec) שנ׳")
+                Text("יעד: \(plan.sets) סטים × \(plan.reps) חזרות" + (plan.weight_kg.map { " · \($0.clean) ק״ג" } ?? "") + " · מנוחה \(plan.rest_sec) שנ׳")
                     .font(.system(size: 13)).foregroundStyle(Theme.fg2)
             }
-            if let last { Text("בפעם הקודמת: " + last).font(.system(size: 12)).foregroundStyle(Theme.fg3) }
-            ForEach(sets) { st in
-                HStack {
-                    Text("סט \(st.set_index + 1)").foregroundStyle(Theme.fg2)
-                    Spacer()
-                    Text("\(st.weight_kg.clean) ק״ג × \(st.reps)").monospacedDigit()
-                    if st.is_pr { Image(systemName: "trophy.fill").foregroundStyle(Theme.lime) }
-                    Button { app.deleteSet(st.id) } label: { Image(systemName: "xmark").foregroundStyle(Theme.fg3) }.buttonStyle(.borderless)
+            if let last = lastTime() { Text("בפעם הקודמת: " + last).font(.system(size: 12)).foregroundStyle(Theme.fg3) }
+
+            if !sets.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(sets) { st in
+                        HStack(spacing: 12) {
+                            Text("\(st.set_index + 1)").font(.system(size: 13, weight: .bold).monospacedDigit())
+                                .frame(width: 26, height: 26).background(Theme.s3, in: Circle())
+                            Text("\(st.weight_kg.clean) ק״ג × \(st.reps)").font(.system(size: 16).monospacedDigit())
+                            if st.is_pr { Label("שיא", systemImage: "trophy.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.lime) }
+                            Spacer(minLength: 0)
+                            Button { app.deleteSet(st.id) } label: {
+                                Image(systemName: "xmark").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.fg3).frame(width: 36, height: 36)
+                            }
+                            .buttonStyle(.borderless).accessibilityLabel("מחיקת סט \(st.set_index + 1)")
+                        }
+                        .padding(.vertical, 2)
+                    }
                 }
-                .font(.system(size: 15))
             }
-            HStack(spacing: 8) {
-                TextField("ק״ג", text: $weight).keyboardType(.decimalPad).frame(width: 70).textFieldStyle(.roundedBorder)
-                TextField("חזרות", text: $reps).keyboardType(.numberPad).frame(width: 70).textFieldStyle(.roundedBorder)
-                Button {
-                    guard let r = Int(reps) else { return }
-                    let w = Double(weight.replacingOccurrences(of: ",", with: ".")) ?? 0
-                    let prs = app.logSet(session: session.id, exercise: exerciseId, index: sets.count, reps: r, weight: w)
-                    onLogged(plan?.rest_sec ?? 90, prs)
-                } label: { Label("סט", systemImage: "checkmark") }
-                .buttonStyle(SecondaryButtonStyle(tint: Theme.lime))
-                .disabled(Int(reps) == nil)
+
+            HStack(spacing: 10) {
+                StepField(label: "משקל (ק״ג)", text: weight.clean, minus: { weight = max(0, weight - 2.5) }, plus: { weight += 2.5 })
+                StepField(label: "חזרות", text: "\(reps)", minus: { reps = max(0, reps - 1) }, plus: { reps += 1 })
             }
+            Button {
+                Haptics.tap()
+                let prs = app.logSet(session: session.id, exercise: exerciseId, index: sets.count, reps: reps, weight: weight)
+                onLogged(plan?.rest_sec ?? 90, prs)
+            } label: { Label("רישום סט \(sets.count + 1)", systemImage: "checkmark") }
+            .buttonStyle(.primary)
+            .disabled(reps == 0)
+            .opacity(reps == 0 ? 0.5 : 1)
         }
         .onAppear {
-            if weight.isEmpty { weight = plan?.weight_kg?.clean ?? lastSet()?.weight_kg.clean ?? "" }
-            if reps.isEmpty { reps = plan.map { String($0.reps.split(separator: "-").last ?? "") } ?? lastSet().map { String($0.reps) } ?? "" }
+            guard !loaded else { return }
+            loaded = true
+            weight = plan?.weight_kg ?? lastSet()?.weight_kg ?? 0
+            reps = plan.flatMap { Int($0.reps.split(separator: "-").last ?? "") } ?? lastSet()?.reps ?? 10
         }
     }
 
@@ -173,5 +348,37 @@ struct ExerciseLogCard: View {
         guard let l = lastSet() else { return nil }
         let sets = app.data.workout_sets.filter { $0.session_id == l.session_id && $0.exercise_id == exerciseId }.sorted { $0.set_index < $1.set_index }
         return sets.map { "\($0.weight_kg.clean)×\($0.reps)" }.joined(separator: ", ")
+    }
+}
+
+/// A number with − / + buttons, big enough to hit between sets.
+private struct StepField: View {
+    var label: String
+    var text: String
+    var minus: () -> Void
+    var plus: () -> Void
+    var body: some View {
+        VStack(spacing: 6) {
+            Text(label).font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.fg2)
+            HStack(spacing: 0) {
+                button("minus", minus).accessibilityLabel("הפחתה")
+                Text(text).font(.system(size: 20, weight: .bold).monospacedDigit()).frame(maxWidth: .infinity)
+                    .contentTransition(.numericText())
+                button("plus", plus).accessibilityLabel("הוספה")
+            }
+            .background(Theme.s2, in: RoundedRectangle(cornerRadius: Theme.rControl, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Theme.rControl, style: .continuous).stroke(Theme.line, lineWidth: 1))
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("\(label): \(text)")
+    }
+
+    private func button(_ icon: String, _ action: @escaping () -> Void) -> some View {
+        Button { Haptics.tap(); withAnimation(.snappy) { action() } } label: {
+            Image(systemName: icon).font(.system(size: 15, weight: .bold)).frame(width: 44, height: 46)
+        }
+        .buttonStyle(.borderless)
+        .foregroundStyle(Theme.fg)
     }
 }

@@ -63,6 +63,7 @@ struct FITFLOWWidgetsBundle: WidgetBundle {
         MealWidget()
         CoachWidget()
         ScanWidget()
+        WorkoutLiveActivity()
         if #available(iOS 18.0, *) { ScanControl() }
     }
 }

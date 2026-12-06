@@ -87,3 +87,25 @@ struct RemindersPreview: View {
     }
 }
 #endif
+
+#if DEBUG
+/// -livePreview [-liveEmpty]: the live workout screen (a free workout with sets, or empty).
+struct LivePreview: View {
+    @Environment(AppStore.self) private var app
+    @State private var ready = false
+    var body: some View {
+        Group { if ready { LiveWorkoutView() } else { ProgressView() } }
+            .task {
+                // Wait for the launch reload to finish so it does not replace the session made here.
+                try? await Task.sleep(for: .seconds(3))
+                if let open = app.data.openSession { app.abandonWorkout(open.id) }
+                let s = app.startWorkout(nil)
+                if !ProcessInfo.processInfo.arguments.contains("-liveEmpty"), let ex = Library.shared.exercises.first {
+                    app.logSet(session: s.id, exercise: ex.id, index: 0, reps: 10, weight: 40)
+                    app.logSet(session: s.id, exercise: ex.id, index: 1, reps: 8, weight: 42.5)
+                }
+                ready = true
+            }
+    }
+}
+#endif

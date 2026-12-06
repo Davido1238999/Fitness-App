@@ -2,6 +2,7 @@ import Foundation
 import Observation
 import WatchConnectivity
 import WatchKit
+import WidgetKit
 
 /// The watch's copy of today (from the iPhone), with taps applied at once and sent to the iPhone.
 @MainActor @Observable
@@ -14,13 +15,13 @@ final class WatchStore {
     var restUntil: Date?
     private var restTask: Task<Void, Never>?
     private let relay = Relay()
-    private let key = "fitflow.watch.day"
 
     init() {
-        if let data = UserDefaults.standard.data(forKey: key), let d = try? JSONDecoder().decode(WatchDay.self, from: data) { day = d }
+        day = WatchDay.load()
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-sample") || day == nil && ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"] != nil {
             day = .sample
+            WatchDay.sample.save()
         }
         #endif
         relay.onDay = { [weak self] d in Task { @MainActor in self?.receive(d) } }
@@ -29,8 +30,10 @@ final class WatchStore {
     }
 
     private func receive(_ d: WatchDay) {
+        let changed = d != day
         day = d
-        if let data = try? JSONEncoder().encode(d) { UserDefaults.standard.set(data, forKey: key) }
+        d.save()
+        if changed { WidgetCenter.shared.reloadAllTimelines() }
     }
 
     private func update(_ change: (inout WatchDay) -> Void) {

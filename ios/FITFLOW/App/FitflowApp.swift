@@ -21,6 +21,7 @@ struct FitflowApp: App {
         else if ProcessInfo.processInfo.arguments.contains("-mealPhotoPreview") { MealPhotoSheet { _ in } }
         else if ProcessInfo.processInfo.arguments.contains("-coachPreview") { CoachView().onAppear { CoachStore.shared.loadDemo() } }
         else if ProcessInfo.processInfo.arguments.contains("-coachIntroPreview") { CoachView() }
+        else if ProcessInfo.processInfo.arguments.contains("-livePreview") { LivePreview() }
         else if ProcessInfo.processInfo.arguments.contains("-mealRemindersPreview") { RemindersPreview() }
         else if ProcessInfo.processInfo.arguments.contains("-widgetPreview") { WidgetGallery() }
         else if ProcessInfo.processInfo.arguments.contains("-healthPreview") { NavigationStack { HealthDashboard(preview: .sample) } }

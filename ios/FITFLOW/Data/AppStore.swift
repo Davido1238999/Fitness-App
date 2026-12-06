@@ -184,6 +184,7 @@ final class AppStore {
             try? await Task.sleep(nanoseconds: 800_000_000)
             guard let self, !Task.isCancelled else { return }
             WidgetBridge.update(self.data)
+            LiveActivityBridge.sync(self.data)
             await Notifications.reschedule(self.data)
         }
     }
