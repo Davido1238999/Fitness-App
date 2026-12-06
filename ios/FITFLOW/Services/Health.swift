@@ -104,6 +104,8 @@ final class Health {
     }
 
     func saveWorkout(_ s: WorkoutSession, sets: [WorkoutSet]) async {
+        // Recorded on the Apple Watch (with heart rate) and already saved to Health there.
+        if UserDefaults.standard.bool(forKey: "fitflow.watchWorkout.\(s.date)") { return }
         guard enabled, let start = Clock.parseISO(s.started_at) else { return }
         let end = s.ended_at.flatMap(Clock.parseISO) ?? Date()
         let config = HKWorkoutConfiguration()

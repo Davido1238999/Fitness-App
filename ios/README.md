@@ -52,3 +52,12 @@ node scripts/export-ios-data.mjs
 ## ייבוא חכם
 
 הייבוא שולח את התפריט או את התוכנית לכתובת `‎/api/parse` באתר. מפתח Claude API נשמר רק בשרת ב-Netlify, ואף פעם לא באפליקציה. כתובת האתר מוגדרת בהגדרות הסנכרון.
+
+## Apple Watch
+
+The FITFLOWWatch target (watchOS 10+) is embedded in the iPhone app and installs on the paired watch.
+Pages: today (calories, protein, water +250/+500), workout (set done, rest timer with haptic,
+live heart rate and calories through an HKWorkoutSession saved to Apple Health), menu (eaten/skip), coach tip.
+Data: the iPhone sends today's summary with WatchConnectivity (WatchBridge); watch taps come back
+and are applied like widget taps. In Signing & Capabilities pick the same Team for FITFLOW,
+FITFLOWWidgets and FITFLOWWatch.

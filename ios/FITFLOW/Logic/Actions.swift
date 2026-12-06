@@ -163,6 +163,8 @@ extension AppStore {
                 let lastWeight = data.workout_sets.filter { $0.exercise_id == row.exercise_id }.max { $0.completed_at < $1.completed_at }?.weight_kg
                 logSet(session: session.id, exercise: row.exercise_id, index: index, reps: reps, weight: row.weight_kg ?? lastWeight ?? 0)
                 sets += 1
+            case "workout_finish":
+                if let open = data.openSession { finishWorkout(open.id, notes: nil) }
             default: break
             }
         }

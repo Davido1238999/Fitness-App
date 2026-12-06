@@ -11,6 +11,7 @@ struct FitflowApp: App {
         Health.shared.startBackgroundUpdates()
         UNUserNotificationCenter.current().delegate = NotificationHandler.shared
         Notifications.registerCategories()
+        WatchBridge.shared.start()
     }
 
     /// Debug builds only: `-paywallPreview` / `-mealPhotoPreview` open straight onto that screen, for screenshots.

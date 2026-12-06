@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		F1F1000000000000000000D8 /* FITFLOWWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F1F1000000000000000000D1 /* FITFLOWWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		F1F1000000000000000000FC /* FITFLOWWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = F1F1000000000000000000F0 /* FITFLOWWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -17,6 +18,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = F1F1000000000000000000D7;
 			remoteInfo = FITFLOWWidgets;
+		};
+		F1F1000000000000000000FA /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F1F1000000000000000000B0 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F1F1000000000000000000F6;
+			remoteInfo = FITFLOWWatch;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -32,6 +40,17 @@
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F1F1000000000000000000FD /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				F1F1000000000000000000FC /* FITFLOWWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -40,6 +59,9 @@
 		F1F1000000000000000000D1 /* FITFLOWWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FITFLOWWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		F1F1000000000000000000DF /* FITFLOWWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FITFLOWWidgets.entitlements; sourceTree = "<group>"; };
 		F1F1000000000000000000E0 /* FITFLOWWidgets-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "FITFLOWWidgets-Info.plist"; sourceTree = "<group>"; };
+		F1F1000000000000000000F0 /* FITFLOWWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FITFLOWWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F1F1000000000000000000FE /* FITFLOWWatch.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FITFLOWWatch.entitlements; sourceTree = "<group>"; };
+		F1F1000000000000000000FF /* FITFLOWWatch-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "FITFLOWWatch-Info.plist"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -56,6 +78,16 @@
 		F1F1000000000000000000D3 /* Shared */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Shared;
+			sourceTree = "<group>";
+		};
+		F1F1000000000000000000F1 /* FITFLOWWatch */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = FITFLOWWatch;
+			sourceTree = "<group>";
+		};
+		F1F1000000000000000000F2 /* SharedWatch */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = SharedWatch;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -75,6 +107,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F1F1000000000000000000F3 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -84,6 +123,10 @@
 				F1F1000000000000000000A9 /* FITFLOW.entitlements */,
 				F1F1000000000000000000DF /* FITFLOWWidgets.entitlements */,
 				F1F1000000000000000000E0 /* FITFLOWWidgets-Info.plist */,
+				F1F1000000000000000000FE /* FITFLOWWatch.entitlements */,
+				F1F1000000000000000000FF /* FITFLOWWatch-Info.plist */,
+				F1F1000000000000000000F2 /* SharedWatch */,
+				F1F1000000000000000000F1 /* FITFLOWWatch */,
 				F1F1000000000000000000A2 /* FITFLOW */,
 				F1F1000000000000000000D3 /* Shared */,
 				F1F1000000000000000000D2 /* FITFLOWWidgets */,
@@ -96,6 +139,7 @@
 			children = (
 				F1F1000000000000000000A1 /* FITFLOW.app */,
 				F1F1000000000000000000D1 /* FITFLOWWidgets.appex */,
+				F1F1000000000000000000F0 /* FITFLOWWatch.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -111,15 +155,18 @@
 				F1F1000000000000000000A3 /* Frameworks */,
 				F1F1000000000000000000A8 /* Resources */,
 				F1F1000000000000000000D9 /* Embed Foundation Extensions */,
+				F1F1000000000000000000FD /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				F1F1000000000000000000DB /* PBXTargetDependency */,
+				F1F1000000000000000000FB /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				F1F1000000000000000000A2 /* FITFLOW */,
 				F1F1000000000000000000D3 /* Shared */,
+				F1F1000000000000000000F2 /* SharedWatch */,
 			);
 			name = FITFLOW;
 			packageProductDependencies = (
@@ -151,6 +198,29 @@
 			productReference = F1F1000000000000000000D1 /* FITFLOWWidgets.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		F1F1000000000000000000F6 /* FITFLOWWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F1F1000000000000000000F7 /* Build configuration list for PBXNativeTarget "FITFLOWWatch" */;
+			buildPhases = (
+				F1F1000000000000000000F4 /* Sources */,
+				F1F1000000000000000000F3 /* Frameworks */,
+				F1F1000000000000000000F5 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				F1F1000000000000000000F1 /* FITFLOWWatch */,
+				F1F1000000000000000000F2 /* SharedWatch */,
+			);
+			name = FITFLOWWatch;
+			packageProductDependencies = (
+			);
+			productName = FITFLOWWatch;
+			productReference = F1F1000000000000000000F0 /* FITFLOWWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -165,6 +235,9 @@
 						CreatedOnToolsVersion = 16.0;
 					};
 					F1F1000000000000000000D7 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					F1F1000000000000000000F6 = {
 						CreatedOnToolsVersion = 16.0;
 					};
 				};
@@ -186,6 +259,7 @@
 			targets = (
 				F1F1000000000000000000A6 /* FITFLOW */,
 				F1F1000000000000000000D7 /* FITFLOWWidgets */,
+				F1F1000000000000000000F6 /* FITFLOWWatch */,
 			);
 		};
 /* End PBXProject section */
@@ -199,6 +273,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		F1F1000000000000000000D6 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F1F1000000000000000000F5 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -222,6 +303,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F1F1000000000000000000F4 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -229,6 +317,11 @@
 			isa = PBXTargetDependency;
 			target = F1F1000000000000000000D7 /* FITFLOWWidgets */;
 			targetProxy = F1F1000000000000000000DA /* PBXContainerItemProxy */;
+		};
+		F1F1000000000000000000FB /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F1F1000000000000000000F6 /* FITFLOWWatch */;
+			targetProxy = F1F1000000000000000000FA /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -422,6 +515,72 @@
 			};
 			name = Release;
 		};
+		F1F1000000000000000000F8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = FITFLOWWatch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "FITFLOWWatch-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = FITFLOW;
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "FITFLOW קורא דופק ואנרגיה פעילה בזמן אימון כדי להציג אותם בשעון.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "FITFLOW שומר את האימונים שמדדת בשעון ב-Apple Health.";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.davidfit.fitflow;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.davidfit.fitflow.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		F1F1000000000000000000F9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = FITFLOWWatch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "FITFLOWWatch-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = FITFLOW;
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "FITFLOW קורא דופק ואנרגיה פעילה בזמן אימון כדי להציג אותם בשעון.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "FITFLOW שומר את האימונים שמדדת בשעון ב-Apple Health.";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.davidfit.fitflow;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.davidfit.fitflow.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -448,6 +607,15 @@
 			buildConfigurations = (
 				F1F1000000000000000000DD /* Debug */,
 				F1F1000000000000000000DE /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F1F1000000000000000000F7 /* Build configuration list for PBXNativeTarget "FITFLOWWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F1F1000000000000000000F8 /* Debug */,
+				F1F1000000000000000000F9 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -38,6 +38,7 @@ enum WidgetBridge {
             meals: meals,
             workoutName: day.flatMap { $0.is_rest ? nil : $0.name }, workoutDone: done, restDay: day?.is_rest ?? false,
             workoutRows: rows, coachTip: tip.map { String($0.prefix(220)) }, coachPending: pending, checkinDue: due)
+        WatchBridge.shared.send(summary)
         if summary.save() {
             for kind in WidgetSummary.allKinds { WidgetCenter.shared.reloadTimelines(ofKind: kind) }
         }
