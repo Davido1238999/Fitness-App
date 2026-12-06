@@ -10,7 +10,7 @@ typealias ISODateTime = String  // full ISO 8601 timestamp
 typealias HHMM = String         // "07:30"
 
 /// A row that can be stored in one of the synced tables.
-protocol Row: Codable, Identifiable, Equatable {
+protocol Row: Codable, Identifiable, Equatable where ID == String {
     var id: ID { get }
 }
 
