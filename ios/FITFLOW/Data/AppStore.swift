@@ -182,6 +182,7 @@ final class AppStore {
         afterChangeWork = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 800_000_000)
             guard let self, !Task.isCancelled else { return }
+            WidgetBridge.update(self.data)
             await Notifications.reschedule(self.data)
         }
     }

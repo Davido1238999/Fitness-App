@@ -12,6 +12,7 @@ struct FitflowApp: App {
         else if ProcessInfo.processInfo.arguments.contains("-mealPhotoPreview") { MealPhotoSheet { _ in } }
         else if ProcessInfo.processInfo.arguments.contains("-coachPreview") { CoachView().onAppear { CoachStore.shared.loadDemo() } }
         else if ProcessInfo.processInfo.arguments.contains("-coachIntroPreview") { CoachView() }
+        else if ProcessInfo.processInfo.arguments.contains("-widgetPreview") { WidgetGallery() }
         else { RootView() }
         #else
         RootView()
@@ -29,6 +30,7 @@ struct FitflowApp: App {
                 .task { await app.start() }
                 .task { await Subscriptions.shared.start() }
                 .onChange(of: phase) { _, p in
+                    if p == .background, app.phase == .ready { WidgetBridge.update(app.data) }
                     if p == .active, app.phase == .ready {
                         Task {
                             await app.reload()
