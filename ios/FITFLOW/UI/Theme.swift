@@ -108,6 +108,7 @@ struct Chip: View {
                 .overlay(Capsule().stroke(selected ? Color.clear : Theme.line, lineWidth: 1))
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 

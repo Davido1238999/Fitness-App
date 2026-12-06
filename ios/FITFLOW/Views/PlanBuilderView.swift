@@ -119,6 +119,8 @@ struct PlanBuilderView: View {
             .onAppear {
                 // -planRunning: opens on an intermediate running plan, scrolled to the preview (screenshots).
                 if ProcessInfo.processInfo.arguments.contains("-planRunning") { o.kind = .running; o.level = .intermediate; o.days = 4 }
+                // -planHome: an intermediate strength plan at home (the wider library at home).
+                if ProcessInfo.processInfo.arguments.contains("-planHome") { o.level = .intermediate; o.days = 3; o.place = .home }
                 if ProcessInfo.processInfo.arguments.contains("-planScroll") {
                     Task { try? await Task.sleep(for: .seconds(1)); proxy.scrollTo("preview", anchor: .top) }
                 }

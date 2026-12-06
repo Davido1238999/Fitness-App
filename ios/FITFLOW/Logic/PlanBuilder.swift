@@ -22,9 +22,11 @@ enum PlanBuilder {
         case gym, home
         var id: String { rawValue }
         var title: String { self == .gym ? "חדר כושר" : "בבית" }
-        /// Equipment that counts as available here.
+        /// Equipment that counts as available here. A bench or mat alone never makes an exercise doable at home
+        /// (a barbell bench press needs the barbell); see `fits`. Home matches FlexBuilder's `.home` (no pull-up bar),
+        /// so a home plan never needs gear that the flexible workout would then swap out.
         var equipment: Set<String> {
-            self == .gym ? [] : ["bodyweight", "mat", "dumbbell", "bench", "pullup_bar", "kettlebell"]
+            self == .gym ? [] : ["bodyweight", "mat", "dumbbell", "bench", "kettlebell"]
         }
     }
 
@@ -40,14 +42,25 @@ enum PlanBuilder {
             case .abs: "figure.core.training"
             }
         }
-        /// Library exercises for this group, in order of preference.
+        /// Library exercises for this group, in order of preference. The first ones are the original picks (so gym
+        /// plans stay as they were); the rest widen the choice: at home they replace what needs a gym, and a group
+        /// trained twice a week rotates through more of them. Level and place filter the list in `available`.
         var candidates: [String] {
             switch self {
-            case .chest: ["bench_press", "incline_db_press", "pushup", "cable_fly", "dips", "close_grip_bench"]
-            case .back: ["lat_pulldown", "barbell_row", "pullup", "seated_cable_row", "db_row", "deadlift", "face_pull"]
+            case .chest: ["bench_press", "incline_db_press", "pushup", "cable_fly", "dips", "close_grip_bench",
+                          "machine_chest_press", "db_bench_press", "incline_machine_press", "db_fly", "low_to_high_cable_fly",
+                          "incline_pushup", "db_floor_press", "wide_pushup", "incline_db_fly", "decline_pushup", "decline_db_press"]
+            case .back: ["lat_pulldown", "barbell_row", "pullup", "seated_cable_row", "db_row", "deadlift", "face_pull",
+                         "machine_row", "chest_supported_db_row", "assisted_pullup", "t_bar_row", "chin_up", "straight_arm_pulldown",
+                         "negative_pullup", "db_bent_over_row", "inverted_row", "back_extension", "renegade_row", "superman"]
             case .legs: ["back_squat", "goblet_squat", "leg_press", "rdl", "lunge", "bulgarian_split_squat", "leg_curl",
-                         "leg_extension", "hip_thrust", "glute_bridge", "calf_raise"]
-            case .abs: ["plank", "hanging_knee_raise", "crunch", "dead_bug"]
+                         "leg_extension", "hip_thrust", "glute_bridge", "calf_raise",
+                         "hack_squat", "seated_leg_curl", "db_squat", "db_deadlift", "db_split_squat", "reverse_lunge", "db_step_up",
+                         "smith_squat", "db_hip_thrust", "single_leg_db_rdl", "db_sumo_squat", "air_squat", "seated_calf_raise",
+                         "db_front_squat", "single_leg_glute_bridge", "nordic_curl"]
+            case .abs: ["plank", "hanging_knee_raise", "crunch", "dead_bug",
+                        "reverse_crunch", "bicycle_crunch", "cable_crunch", "pallof_press", "lying_leg_raise", "side_plank",
+                        "hollow_hold", "bird_dog", "v_up", "hanging_leg_raise"]
             }
         }
     }
@@ -119,8 +132,16 @@ enum PlanBuilder {
                 let count = howMany(g, level: o.level, main: j == 0, shared: groups.count > 1)
                 let pool = available(g, o)
                 let start = used[g, default: 0]
-                let pick = (0..<min(count, pool.count)).map { pool[(start + $0) % pool.count] }
-                used[g] = start + count
+                // Walk the pool from where this group left off, skipping a second vertical pull on the same day.
+                var pick: [Exercise] = [], steps = 0
+                while pick.count < min(count, pool.count) && steps < pool.count {
+                    let ex = pool[(start + steps) % pool.count]
+                    steps += 1
+                    let taken = exercises.map(\.exercise_id) + pick.map(\.id)
+                    if Self.verticalPulls.contains(ex.id) && taken.contains(where: { Self.verticalPulls.contains($0 ?? "") }) { continue }
+                    pick.append(ex)
+                }
+                used[g] = start + max(count, steps)
                 exercises += pick.map { progressStrength(draft($0, group: g, level: o.level), group: g, week: o.week) }
             }
             return DraftDay(name: title(groups), weekday: i < wds.count ? wds[i] : nil, time: o.time, is_rest: false,
@@ -128,14 +149,26 @@ enum PlanBuilder {
         }
     }
 
+    /// Whether the exercise can be done at the place: any of its equipment is there, not counting a bench or mat.
+    static func fits(_ ex: Exercise, _ place: Place) -> Bool {
+        guard place != .gym else { return true }
+        let need = Set(ex.equipment).subtracting(["bench", "mat"])
+        return need.isEmpty || !need.isDisjoint(with: place.equipment)
+    }
+
+    /// Bar pulls that train the same thing: at most one of them a day.
+    static let verticalPulls: Set<String> = ["pullup", "chin_up", "assisted_pullup", "negative_pullup"]
+    /// Easier versions of a movement, for beginners only: past that level the full movement replaces them.
+    static let regressions: Set<String> = ["assisted_pullup", "negative_pullup", "incline_pushup", "knee_pushup"]
+
     private static func available(_ g: Group, _ o: Options) -> [Exercise] {
-        let all = g.candidates.compactMap { id in Library.shared.exercises.first { $0.id == id } }
+        let all = g.candidates.compactMap { Library.shared.builtIn($0) }
         let fits = all.filter { ex in
             let rank = Level(rawValue: ex.difficulty)?.rank ?? 0
-            let equipOK = o.place == .gym || ex.equipment.contains { o.place.equipment.contains($0) }
-            return rank <= o.level.rank && equipOK
+            if o.level.rank > 0 && regressions.contains(ex.id) { return false }
+            return rank <= o.level.rank && Self.fits(ex, o.place)
         }
-        return fits.isEmpty ? all.filter { o.place == .gym || $0.equipment.contains { o.place.equipment.contains($0) } } : fits
+        return fits.isEmpty ? all.filter { Self.fits($0, o.place) } : fits
     }
 
     private static func howMany(_ g: Group, level: Level, main: Bool, shared: Bool) -> Int {
@@ -145,9 +178,15 @@ enum PlanBuilder {
 
     private static func draft(_ ex: Exercise, group: Group, level: Level) -> DraftExercise {
         let compound = ["bench_press", "barbell_row", "pullup", "deadlift", "back_squat", "rdl", "leg_press", "dips",
-                        "hip_thrust", "incline_db_press", "lat_pulldown"].contains(ex.id)
+                        "hip_thrust", "incline_db_press", "lat_pulldown",
+                        "machine_chest_press", "db_bench_press", "incline_machine_press", "machine_row", "chest_supported_db_row",
+                        "t_bar_row", "chin_up", "db_bent_over_row", "hack_squat", "db_squat", "db_deadlift",
+                        "smith_squat", "db_front_squat", "db_hip_thrust"].contains(ex.id)
         if group == .abs {
-            let reps = ex.id == "plank" ? ["30 שנ׳", "45 שנ׳", "60 שנ׳"][level.rank] : ["12", "15", "15-20"][level.rank]
+            // Holds are timed; side plank per side.
+            let holds = ["plank": ["30 שנ׳", "45 שנ׳", "60 שנ׳"], "hollow_hold": ["20 שנ׳", "30 שנ׳", "40 שנ׳"],
+                         "side_plank": ["20 שנ׳", "30 שנ׳", "45 שנ׳"]]
+            let reps = holds[ex.id]?[level.rank] ?? ["12", "15", "15-20"][level.rank]
             return DraftExercise(name: ex.name_he, exercise_id: ex.id, sets: [2, 3, 3][level.rank], reps: reps, weight_kg: nil, rest_sec: 45)
         }
         switch level {
@@ -201,6 +240,8 @@ enum PlanBuilder {
                 Session(name: "הליכה בשיפוע", minutes: 35, parts: [("הליכה בשיפוע", 1, "30 דק׳", 0), cool]),
                 Session(name: "אופניים וחתירה", minutes: 35, parts: [("אופני כושר", 1, "20 דק׳", 0), ("מכונת חתירה", 1, "10 דק׳", 0), cool]),
                 Session(name: "אופניים רציף", minutes: 35, parts: [("אופני כושר בעצימות נוחה", 1, "30 דק׳", 0), cool]),
+                // From a fourth workout a week: another gentle machine, so it is not the same three on repeat.
+                Session(name: "אליפטיקל", minutes: 30, parts: [("אליפטיקל", 1, "25 דק׳", 0), cool]),
             ]
         case (.cardio, .intermediate):
             return [
@@ -208,6 +249,7 @@ enum PlanBuilder {
                 Session(name: "הליכה בשיפוע", minutes: 45, parts: [("הליכה בשיפוע גבוה", 1, "40 דק׳", 0), cool]),
                 Session(name: "חתירה", minutes: 35, parts: [warm, ("מכונת חתירה", 4, "500 מ׳", 90), cool]),
                 Session(name: "אירובי משולב", minutes: 45, parts: [("הליכה בשיפוע", 1, "15 דק׳", 0), ("אופני כושר", 1, "15 דק׳", 0), ("מכונת חתירה", 1, "10 דק׳", 0)]),
+                Session(name: "אליפטיקל ומדרגות", minutes: 40, parts: [("אליפטיקל", 1, "20 דק׳", 0), ("מכונת מדרגות", 1, "10 דק׳", 0), cool]),
             ]
         case (.cardio, .advanced):
             return [
@@ -216,6 +258,7 @@ enum PlanBuilder {
                 Session(name: "חתירה עצימה", minutes: 40, parts: [warm, ("מכונת חתירה", 6, "500 מ׳", 60), cool]),
                 Session(name: "אירובי ארוך", minutes: 60, parts: [("אופני כושר בקצב יציב", 1, "55 דק׳", 0), cool]),
                 Session(name: "אינטרוולים בשיפוע", minutes: 35, parts: [warm, ("הליכה בשיפוע מקסימלי", 8, "1 דק׳", 60), cool]),
+                Session(name: "סקי-ארג ואופני אוויר", minutes: 40, parts: [warm, ("סקי-ארג", 6, "250 מ׳", 60), ("אופני אוויר", 6, "30 שנ׳", 30), cool]),
             ]
         case (.strength, _):
             return []
@@ -225,7 +268,12 @@ enum PlanBuilder {
     private static func buildCardio(_ o: Options) -> [DraftDay] {
         let list = sessions(o.kind, o.level)
         let wds = weekdays(o.days)
-        let ids = ["אופני כושר": "bike", "מכונת חתירה": "rower", "הליכה בשיפוע": "treadmill_walk"]
+        let ids = ["אופני כושר": "bike", "מכונת חתירה": "rower", "הליכה בשיפוע": "treadmill_walk", "אופני כושר בעצימות נוחה": "bike",
+                   "אופני כושר בקצב יציב": "bike", "אופניים מהר": "bike", "ספרינט באופניים": "assault_bike",
+                   "הליכה בשיפוע גבוה": "treadmill_walk", "הליכה בשיפוע מקסימלי": "treadmill_walk",
+                   "ברפי": "burpee", "קפיצות חבל": "jump_rope", "מטפסי הרים": "mountain_climber",
+                   "אליפטיקל": "elliptical", "מכונת מדרגות": "stair_climber", "סקי-ארג": "ski_erg", "אופני אוויר": "assault_bike",
+                   "קפיצות פיסוק": "jumping_jacks", "הרמת ברכיים גבוהה": "high_knees"]
         return (0..<o.days).map { i in
             let s = progressCardio(list[i % list.count], index: i % list.count, o)
             let exercises = s.parts.map { p in
@@ -326,6 +374,13 @@ enum PlanBuilder {
                 NSLog("PBDUMP \(kind.rawValue) \(level.rawValue) w\(week): " + line.joined(separator: " | "))
             }
         } }
+        // Week 1 of every place and level at 3 and 6 days, and 6-day cardio (the new machines show from day 4 on).
+        for kind in Kind.allCases { for place in Place.allCases { for level in Level.allCases { for days in [3, 6] {
+            if kind != .strength && (place == .home || days == 3) { continue }
+            let o = Options(kind: kind, level: level, days: days, place: place, time: "18:00", week: 1)
+            let line = build(o).map { d in d.name + "[" + d.exercises.map { "\($0.exercise_id ?? "-"):\($0.sets)×\($0.reps)" }.joined(separator: ", ") + "]" }
+            NSLog("PBPLACE \(kind.rawValue) \(place.rawValue) \(level.rawValue) \(days)d: " + line.joined(separator: " | "))
+        } } } }
     }
     #endif
 }

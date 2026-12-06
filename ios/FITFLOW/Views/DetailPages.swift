@@ -408,7 +408,7 @@ struct WorkoutDayPage: View {
 }
 
 #if DEBUG
-/// -pagePreview rings|nutrition|water|habit|history|dayeditor|workouts|exercise:<id>|day: opens one detail page (screenshots).
+/// -pagePreview rings|nutrition|water|habit|history|dayeditor|workouts|library|library-filtered|library-empty|picker|picker-multi|exercise:<id>|day: opens one detail page (screenshots).
 /// Flexible workout: flex (today's day or the first plan day, 15 min, home) | flex:<min>:<place> | flex-quick |
 /// flex-cardio (a running interval day, 15 min, home) | busy (the busy-day card, after marking today busy).
 struct DebugPage: View {
@@ -464,6 +464,11 @@ struct DebugPage: View {
             case let n where n.hasPrefix("exercise:"):
                 // exercise:<id> opens that exercise's page with its animation.
                 if let ex = app.data.exercise(String(n.dropFirst("exercise:".count))) { ExerciseDetailView(exercise: ex) } else { ProgressView() }
+            case "library": ExerciseLibraryView()
+            case "library-filtered": ExerciseLibraryView(filter: ExerciseFilter(category: "legs", bucket: .dumbbells, difficulty: "beginner"))
+            case "library-empty": ExerciseLibraryView(filter: ExerciseFilter(category: "cardio", bucket: .barbell, difficulty: "advanced"))
+            case "picker": Color.clear.sheet(isPresented: .constant(true)) { ExercisePickerSheet { _ in } }
+            case "picker-multi": Color.clear.sheet(isPresented: .constant(true)) { ExercisePickerSheet(allowsMultiple: true) { _ in } }
             case "dayeditor":
                 // The first planned workout with exercises; add -dayEditorSheet to open its first exercise.
                 if let d = app.data.workout_days.first(where: { !$0.is_rest && !app.data.dayExercises($0.id).isEmpty && app.data.activeWorkoutPlan?.id == $0.plan_id }) {

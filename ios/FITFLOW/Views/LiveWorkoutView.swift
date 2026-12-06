@@ -136,7 +136,7 @@ struct LiveWorkoutView: View {
                 .accessibilityLabel("אפשרויות")
             }
         }
-        .sheet(isPresented: $showPicker) { ExercisePickerSheet { ex in
+        .sheet(isPresented: $showPicker) { ExercisePickerSheet(allowsMultiple: true) { ex in
             if ex.isCustom, !app.data.exercises.contains(where: { $0.id == ex.id }) { app.upsert(\.exercises, .exercises, CustomExerciseRow(ex, owner: app.userId)) }
             extra.append(ex.id)
         } }

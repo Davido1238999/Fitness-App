@@ -25,11 +25,14 @@ enum FlexPlace: String, CaseIterable, Codable, Identifiable {
         case .outdoors: "tree.fill"
         }
     }
-    /// nil = everything available.
+    /// nil = everything available. A bench and a mat never count as missing (a chair, park bench or floor will do).
+    /// Gym only: barbell, cable, machine, smith, sled, box and every cardio machine (treadmill, bike, rower, elliptical,
+    /// stair, ski_erg). A jump rope counts at home (cheap and common) but not for "body weight only" or outdoors,
+    /// where a missing rope is swapped for rope-free cardio. A plyo box stays gym only: jumping onto a home chair is unsafe.
     var equipment: Set<String>? {
         switch self {
         case .gym: nil
-        case .home: ["dumbbell", "kettlebell", "bodyweight"]
+        case .home: ["dumbbell", "kettlebell", "bodyweight", "jump_rope"]
         case .bodyweight: ["bodyweight"]
         case .outdoors: ["bodyweight", "pullup_bar", "dip_bars"]
         }
@@ -287,6 +290,8 @@ enum FlexBuilder {
             s += 15 * cs.intersection(op).count
             if c.category == o.category { s += 15 } else if region(c) != nil && region(c) == region(o) { s += 10 }
             if let sig = p.signature, c.equipment.contains(sig) { s += 5 }
+            // Cardio for cardio: all share the "cardio" primary, so the closest is the one using the same muscles.
+            if o.category == "cardio" { s += 5 * Set(c.secondary).intersection(o.secondary).count }
             s -= 20 * max(0, rank(c.difficulty) - level)
             if s >= 25 && s > (best?.1 ?? Int.min) { best = (c, s) }
         }
@@ -296,6 +301,8 @@ enum FlexBuilder {
     /// Reps for a substitute, from the original's.
     static func swappedReps(_ reps: String, orig o: Exercise, new n: Exercise, level: Int) -> String {
         if n.id == "plank" { return plankReps(level) }
+        // Cardio for cardio keeps its time or distance.
+        if n.category == "cardio" && o.category == "cardio" { return reps }
         if Segment.seconds(reps) != nil { return "12" }
         // A loaded movement done with body weight: heavy-set ranges are too few reps to be worth a set.
         if unloaded(n) && !unloaded(o) {
@@ -393,6 +400,8 @@ enum FlexBuilder {
             if w.ex?.category == "mobility" { p -= 50 }
             if w.isSegment && w.ex?.movement != "core" { p -= 30 }
             if !Set(w.ex?.primary ?? []).isDisjoint(with: targets) { p += 20 }
+            // A stand-in for a planned exercise ranks below the planned exercises that can be done as they are.
+            if let o = w.origExId, o != w.exId { p -= 35 }
             w.priority = p
             w.rest = cutRest(w.origRest, compound: isCompound(w.ex), m: m, factor: b.restFactor)
             w.cap = min(w.origSets, b.maxSets)
@@ -679,11 +688,14 @@ enum FlexBuilder {
 
     static func slots(_ f: FlexFocus) -> [[ID]] {
         switch f {
+        // The original choices come first; later ids are fallbacks for places where none of them is available
+        // (mostly body weight only, which had no back, shoulder or triceps option before).
         case .full: [["goblet_squat", "lunge", "back_squat", "leg_press"], ["pushup", "incline_db_press", "bench_press", "dips"],
-                     ["db_row", "pullup", "lat_pulldown", "seated_cable_row"], ["rdl", "glute_bridge", "hip_thrust"], ["plank", "dead_bug", "crunch"]]
-        case .upper: [["incline_db_press", "pushup", "bench_press"], ["db_row", "pullup", "lat_pulldown", "seated_cable_row"],
-                      ["db_shoulder_press", "overhead_press"], ["lateral_raise", "face_pull"], ["db_curl", "hammer_curl", "barbell_curl"],
-                      ["overhead_triceps_ext", "dips", "triceps_pushdown"], ["plank", "dead_bug"]]
+                     ["db_row", "pullup", "lat_pulldown", "seated_cable_row", "inverted_row", "superman"], ["rdl", "glute_bridge", "hip_thrust"],
+                     ["plank", "dead_bug", "crunch"]]
+        case .upper: [["incline_db_press", "pushup", "bench_press"], ["db_row", "pullup", "lat_pulldown", "seated_cable_row", "inverted_row", "superman"],
+                      ["db_shoulder_press", "overhead_press", "pike_pushup"], ["lateral_raise", "face_pull"], ["db_curl", "hammer_curl", "barbell_curl"],
+                      ["overhead_triceps_ext", "dips", "triceps_pushdown", "bench_dips", "diamond_pushup"], ["plank", "dead_bug"]]
         case .lower: [["goblet_squat", "back_squat", "leg_press", "lunge"], ["rdl", "glute_bridge"], ["bulgarian_split_squat", "lunge"],
                       ["hip_thrust", "glute_bridge"], ["calf_raise"]]
         case .core: [["plank"], ["dead_bug"], ["crunch"], ["hanging_knee_raise"], ["glute_bridge"]]
@@ -732,10 +744,10 @@ enum FlexBuilder {
 
     // MARK: Cardio and running (§2.7)
 
-    static let machineIds: Set<ID> = ["treadmill_walk", "bike", "rower"]
+    static let machineIds: Set<ID> = ["treadmill_walk", "bike", "rower", "elliptical", "stair_climber", "assault_bike", "ski_erg"]
 
     static func isMachine(_ id: ID, name: String) -> Bool {
-        machineIds.contains(id) || ["אופני", "חתירה", "הליכון", "שיפוע"].contains { name.contains($0) }
+        machineIds.contains(id) || ["אופני", "חתירה", "הליכון", "שיפוע", "אליפטיקל", "מכונת מדרגות", "סקי-ארג"].contains { name.contains($0) }
     }
 
     /// A cardio machine row: a cardio exercise, or timed/distance work named after a machine ("חתירה" alone is also a dumbbell row).
@@ -770,8 +782,9 @@ enum FlexBuilder {
                         w.reps = "\(max(1, Int((mt / 3 / 60).rounded()))) דק׳"
                         w.origReps = w.reps
                     }
-                } else if let ex, !ex.isCustom, !available(ex, at: place), !Segment.applies(r.reps) {
+                } else if let ex, !ex.isCustom, !available(ex, at: place), !Segment.applies(r.reps) || ex.category == "cardio" {
                     // A strength row on a cardio day that needs equipment missing here: swapped like on strength days.
+                    // So is timed cardio that needs gear (a jump rope without one): rope-free cardio for the same time.
                     if let n = substitute(for: ex, at: place, level: 1, exclude: used) {
                         used.insert(n.id)
                         w.exId = n.id; w.ex = n
@@ -956,8 +969,11 @@ enum FlexBuilder {
 
         for kind in PlanBuilder.Kind.allCases {
             for level in PlanBuilder.Level.allCases {
-                for days in [3, 5] {
-                    let drafts = PlanBuilder.build(.init(kind: kind, level: level, days: days))
+                // Gym plans at 3 and 5 days, plus 6-day cardio (its extra machine sessions) and home strength plans.
+                let variants: [(Int, PlanBuilder.Place)] = kind == .strength ? [(3, .gym), (5, .gym), (3, .home), (6, .home)]
+                    : kind == .cardio ? [(3, .gym), (5, .gym), (6, .gym)] : [(3, .gym), (5, .gym)]
+                for (days, planPlace) in variants {
+                    let drafts = PlanBuilder.build(.init(kind: kind, level: level, days: days, place: planPlace))
                     for (di, d) in drafts.enumerated() {
                         let dayId = "d\(di)"
                         let est = d.minutes ?? Training.estimateMinutes(d.exercises.map { ($0.sets, $0.rest_sec) })
@@ -978,7 +994,7 @@ enum FlexBuilder {
                         }
                         for m in minuteOptions {
                             for p in FlexPlace.allCases {
-                                let tag = "\(kind.rawValue)/\(level.rawValue)/\(days)d/\(d.name)/\(m)m/\(p.rawValue)"
+                                let tag = "\(kind.rawValue)/\(level.rawValue)/\(days)d\(planPlace == .home ? "-home" : "")/\(d.name)/\(m)m/\(p.rawValue)"
                                 let plan = adapt(rows: rows, day: day, exercise: lookup, minutes: m, place: p, level: level.rank)
                                 check(!plan.rows.isEmpty, "\(tag) (a) no rows")
                                 check(Set(plan.rows.map(\.exercise_id)).count == plan.rows.count, "\(tag) (b) repeated exercise")
@@ -1092,6 +1108,23 @@ enum FlexBuilder {
         let cp = adapt(rows: [r(0, "bench_press", 4, "8-10", 90), r(1, custom.id, 3, "12", 60), r(2, "db_row", 3, "10", 60)],
                        day: qday(["chest", "back"], 40), exercise: lookup, minutes: 10, place: .gym, level: 1)
         check(cp.rows.first { $0.exercise_id == custom.id }?.pair == nil, "custom exercise paired")
+        // Where the newer equipment counts: cardio machines, sled, smith and plyo box are gym only; a jump rope also at home.
+        let whereOK: [(ID, Set<FlexPlace>)] = [("elliptical", [.gym]), ("stair_climber", [.gym]), ("ski_erg", [.gym]), ("assault_bike", [.gym]),
+                                              ("sled_push", [.gym]), ("smith_squat", [.gym]), ("box_jump", [.gym]), ("jump_rope", [.gym, .home]),
+                                              ("burpee", Set(FlexPlace.allCases)), ("db_squat", [.gym, .home])]
+        for (id, places) in whereOK {
+            guard let e = lookup(id) else { check(false, "missing \(id)"); continue }
+            for p in FlexPlace.allCases { check(available(e, at: p) == places.contains(p), "\(id) available at \(p.rawValue): \(available(e, at: p))") }
+        }
+        // A rope interval without a rope: rope-free cardio for the same time.
+        let rope = adapt(rows: [r(0, "jump_rope", 4, "1 דק׳", 15), r(1, "burpee", 4, "45 שנ׳", 15)], day: run, exercise: lookup, minutes: 30,
+                         place: .bodyweight, level: 1)
+        check(!rope.rows.contains { $0.exercise_id == "jump_rope" }, "rope kept without a rope")
+        check(rope.rows.first { $0.exercise_id != "burpee" }.map { lookup($0.exercise_id)?.category == "cardio" && $0.reps == "1 דק׳" } == true,
+              "rope swap \(rope.rows.map { "\($0.exercise_id) \($0.reps)" })")
+        // The new cardio machines are machines: at home they become a by-the-clock note, not a missing row.
+        let ell = adapt(rows: [r(0, "elliptical", 1, "20 דק׳", 0)], day: run, exercise: lookup, minutes: 30, place: .home, level: 1)
+        check(ell.rows.first?.note?.hasPrefix("בלי מכשיר") == true, "elliptical at home \(ell.rows.map { $0.note ?? "-" })")
         print("FLEX \(fail == 0 ? "PASS" : "FAIL") checks=\(pass + fail) failed=\(fail)")
 
         // Readable before/after tables.

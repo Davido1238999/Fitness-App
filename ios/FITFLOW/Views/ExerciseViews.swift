@@ -1,44 +1,242 @@
 import SwiftUI
 
+// MARK: - Filters shared by the library and the picker
+
+/// Friendly equipment groups for filtering. Every equipment key in the library belongs to exactly one;
+/// an exercise matches a group when any of its equipment keys is in it.
+enum EquipmentBucket: String, CaseIterable, Identifiable {
+    case bodyweight, dumbbells, barbell, machines, cardio
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .bodyweight: "משקל גוף"
+        case .dumbbells: "משקולות יד"
+        case .barbell: "מוט"
+        case .machines: "מכונות וכבלים"
+        case .cardio: "אירובי"
+        }
+    }
+    var keys: Set<String> {
+        switch self {
+        // Simple home gear (bench, box, band) lives here: only a couple of exercises need it alone.
+        case .bodyweight: ["bodyweight", "mat", "pullup_bar", "dip_bars", "bench", "box", "band"]
+        case .dumbbells: ["dumbbell", "kettlebell"]
+        case .barbell: ["barbell"]
+        case .machines: ["machine", "cable", "smith", "sled"]
+        case .cardio: ["treadmill", "bike", "rower", "elliptical", "stair", "ski_erg", "jump_rope"]
+        }
+    }
+    /// Bench and mat only count when they are the exercise's only gear (same rule as the row caption and
+    /// FlexBuilder.available), so a barbell bench press is not "body weight" just because it uses a bench.
+    func matches(_ ex: Exercise) -> Bool {
+        ex.equipment.contains { (($0 != "bench" && $0 != "mat") || ex.equipment.count == 1) && keys.contains($0) }
+    }
+}
+
+struct ExerciseFilter: Equatable {
+    static let categories = ["chest", "back", "shoulders", "biceps", "triceps", "legs", "glutes", "abs", "cardio", "mobility"]
+    static let difficulties = ["beginner", "intermediate", "advanced"]
+
+    var query = ""
+    var category: String?
+    var bucket: EquipmentBucket?
+    var difficulty: String?
+
+    var searching: Bool { !Library.norm(query).isEmpty }
+    var isActive: Bool { category != nil || bucket != nil || difficulty != nil || searching }
+
+    func matches(_ ex: Exercise, norm n: String) -> Bool {
+        (category == nil || ex.category == category) &&
+        (bucket == nil || bucket!.matches(ex)) &&
+        (difficulty == nil || ex.difficulty == difficulty) &&
+        (n.isEmpty || Library.norm(ex.name_he).contains(n) || Library.norm(ex.name_en).contains(n))
+    }
+
+    /// Matching exercises: by category (in the chips' order), then by name. A search lists best matches first.
+    func apply(_ all: [Exercise]) -> [Exercise] {
+        let n = Library.norm(query)
+        let list = all.filter { matches($0, norm: n) }
+        let order = Dictionary(uniqueKeysWithValues: Self.categories.enumerated().map { ($1, $0) })
+        return list.sorted { a, b in
+            if !n.isEmpty {
+                let pa = Library.norm(a.name_he).hasPrefix(n) || Library.norm(a.name_en).hasPrefix(n)
+                let pb = Library.norm(b.name_he).hasPrefix(n) || Library.norm(b.name_en).hasPrefix(n)
+                if pa != pb { return pa }
+            }
+            let ca = order[a.category] ?? 99, cb = order[b.category] ?? 99
+            if ca != cb { return ca < cb }
+            return a.name_he.localizedStandardCompare(b.name_he) == .orderedAscending
+        }
+    }
+
+    /// Sections by category, for browsing without a search.
+    static func sections(_ list: [Exercise]) -> [(key: String, items: [Exercise])] {
+        var out: [(key: String, items: [Exercise])] = []
+        for ex in list {
+            if out.last?.key == ex.category { out[out.count - 1].items.append(ex) } else { out.append((ex.category, [ex])) }
+        }
+        return out
+    }
+
+    static func countLabel(_ n: Int) -> String {
+        switch n {
+        case 0: "אין תרגילים מתאימים"
+        case 1: "תרגיל אחד"
+        default: "\(n) תרגילים"
+        }
+    }
+}
+
+/// Category, equipment and level chips with a result count. Placed in a top safe-area inset, so it stays put while the list scrolls.
+struct ExerciseFilterBar: View {
+    @Binding var filter: ExerciseFilter
+    var count: Int
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            chipRow(selected: filter.category ?? "all") {
+                Chip(text: "הכול", selected: filter.category == nil) { filter.category = nil }.id("all")
+                ForEach(ExerciseFilter.categories, id: \.self) { c in
+                    Chip(text: Labels.category[c] ?? c, selected: filter.category == c) { filter.category = filter.category == c ? nil : c }.id(c)
+                }
+            }
+            chipRow(selected: filter.bucket?.rawValue ?? "none") {
+                Image(systemName: "dumbbell").font(.system(size: 12)).foregroundStyle(Theme.fg3).accessibilityHidden(true).id("none")
+                ForEach(EquipmentBucket.allCases) { b in
+                    Chip(text: b.title, selected: filter.bucket == b) { filter.bucket = filter.bucket == b ? nil : b }
+                        .accessibilityHint("סינון לפי ציוד").id(b.rawValue)
+                }
+            }
+            HStack(spacing: 10) {
+                Text(ExerciseFilter.countLabel(count)).font(.system(size: 13)).foregroundStyle(Theme.fg2).monospacedDigit()
+                    .contentTransition(.numericText())
+                Spacer()
+                levelMenu
+                if filter.isActive {
+                    Button {
+                        Haptics.tap()
+                        withAnimation(.snappy) { filter = ExerciseFilter() }
+                    } label: {
+                        Label("ניקוי סינון", systemImage: "xmark.circle.fill").font(.system(size: 13, weight: .semibold))
+                    }
+                    .buttonStyle(.plain).foregroundStyle(Theme.lime)
+                    .transition(.opacity)
+                }
+            }
+            .frame(height: 28)
+            .padding(.horizontal, 16)
+        }
+        .padding(.vertical, 6)
+        // Material, not ScreenBackground: that one ignores the safe area and would cover the navigation title.
+        .background {
+            Rectangle().fill(.ultraThinMaterial).overlay(Theme.bg.opacity(0.35))
+                .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 0.5) }
+        }
+        .animation(.snappy(duration: 0.2), value: count)
+    }
+
+    /// A horizontal chip row that keeps the selected chip in view (also when a filter is set from outside).
+    private func chipRow<Content: View>(selected: String, @ViewBuilder _ content: () -> Content) -> some View {
+        let row = HStack(spacing: 6) { content() }.padding(.horizontal, 16)
+        return ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) { row }
+            .task {
+                // After the first layout, or the scroll has nowhere to go.
+                try? await Task.sleep(for: .milliseconds(80))
+                proxy.scrollTo(selected, anchor: .center)
+            }
+            .onChange(of: selected) { _, id in withAnimation(.snappy) { proxy.scrollTo(id, anchor: .center) } }
+        }
+    }
+
+    private var levelMenu: some View {
+        Menu {
+            Picker("רמה", selection: $filter.difficulty) {
+                Text("כל הרמות").tag(String?.none)
+                ForEach(ExerciseFilter.difficulties, id: \.self) { d in Text(Labels.difficulty[d] ?? d).tag(Optional(d)) }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text(filter.difficulty.flatMap { Labels.difficulty[$0] } ?? "כל הרמות")
+                Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold))
+            }
+            .font(.system(size: 13, weight: .medium))
+            .padding(.horizontal, 10).frame(height: 28)
+            .foregroundStyle(filter.difficulty == nil ? Theme.fg2 : Theme.limeInk)
+            .background(filter.difficulty == nil ? Theme.s2 : Theme.lime, in: Capsule())
+            .overlay(Capsule().stroke(filter.difficulty == nil ? Theme.line : .clear, lineWidth: 1))
+        }
+        .accessibilityLabel("סינון לפי רמה")
+        .accessibilityValue(filter.difficulty.flatMap { Labels.difficulty[$0] } ?? "כל הרמות")
+    }
+}
+
 // MARK: - Library
 
 struct ExerciseLibraryView: View {
     @Environment(AppStore.self) private var app
-    @State private var query = ""
-    @State private var category: String?
+    @State private var filter: ExerciseFilter
+
+    init(filter: ExerciseFilter = ExerciseFilter()) { _filter = State(initialValue: filter) }
 
     var body: some View {
-        let list = filtered
-        List(list) { ex in
-            NavigationLink { ExerciseDetailView(exercise: ex) } label: { ExerciseRowLabel(exercise: ex) }
+        let list = filter.apply(app.data.allExercises)
+        List {
+            if list.isEmpty {
+                ExerciseFilterEmptyState(filter: $filter)
+            } else if filter.searching {
+                ForEach(list) { row($0) }
+            } else {
+                ForEach(ExerciseFilter.sections(list), id: \.key) { s in
+                    Section {
+                        ForEach(s.items) { row($0) }
+                    } header: { sectionHeader(s.key, s.items.count) }
+                }
+            }
         }
         .scrollContentBackground(.hidden)
         .background(ScreenBackground())
-        .searchable(text: $query, prompt: "חיפוש תרגיל")
-        .safeAreaInset(edge: .top) { categoryBar }
+        .searchable(text: $filter.query, prompt: "חיפוש תרגיל")
+        .safeAreaInset(edge: .top, spacing: 0) { ExerciseFilterBar(filter: $filter, count: list.count) }
         .navigationTitle("ספריית תרגילים")
     }
 
-    private var filtered: [Exercise] {
-        let n = Library.norm(query)
-        return app.data.allExercises.filter { ex in
-            (category == nil || ex.category == category) &&
-            (n.isEmpty || Library.norm(ex.name_he).contains(n) || Library.norm(ex.name_en).contains(n))
-        }
+    private func row(_ ex: Exercise) -> some View {
+        NavigationLink { ExerciseDetailView(exercise: ex) } label: { ExerciseRowLabel(exercise: ex) }
     }
 
-    private var categoryBar: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack {
-                Chip(text: "הכול", selected: category == nil) { category = nil }
-                ForEach(["chest", "back", "shoulders", "biceps", "triceps", "legs", "glutes", "abs", "cardio", "mobility"], id: \.self) { c in
-                    Chip(text: Labels.category[c] ?? c, selected: category == c) { category = c }
+}
+
+/// Shown in a List when the search and filters leave nothing; offers to clear them.
+struct ExerciseFilterEmptyState: View {
+    @Binding var filter: ExerciseFilter
+    var body: some View {
+        VStack(spacing: 8) {
+            Image(systemName: "line.3.horizontal.decrease.circle").font(.system(size: 30)).foregroundStyle(Theme.fg3)
+            Text("לא נמצאו תרגילים").font(.system(size: 15, weight: .semibold))
+            Text("אפשר לשנות את הסינון או לנקות אותו").font(.system(size: 13)).foregroundStyle(Theme.fg2)
+            if filter.isActive {
+                Button("ניקוי סינון") {
+                    Haptics.tap()
+                    withAnimation(.snappy) { filter = ExerciseFilter() }
                 }
+                .buttonStyle(.borderless)
+                .font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.lime)
+                .padding(.top, 4)
             }
-            .padding(.horizontal, 16).padding(.vertical, 6)
         }
-        .background(ScreenBackground())
+        .frame(maxWidth: .infinity).padding(.vertical, 30)
+        .listRowBackground(Color.clear)
     }
+}
+
+func sectionHeader(_ category: String, _ count: Int) -> some View {
+    HStack {
+        Text(Labels.category[category] ?? "אחר")
+        Spacer()
+        Text("\(count)").monospacedDigit()
+    }
+    .font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.fg2).textCase(nil)
 }
 
 struct ExerciseRowLabel: View {
@@ -47,41 +245,124 @@ struct ExerciseRowLabel: View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(exercise.name_he).foregroundStyle(Theme.fg)
-                Text(exercise.primary.compactMap { Labels.muscle[$0] }.joined(separator: " · ")).font(.system(size: 12)).foregroundStyle(Theme.fg3)
+                Text(caption).font(.system(size: 12)).foregroundStyle(Theme.fg3).lineLimit(1)
             }
             Spacer()
-            if exercise.rig != nil { Image(systemName: "play.rectangle").foregroundStyle(Theme.lime) }
+            if exercise.rig != nil { Image(systemName: "play.rectangle").foregroundStyle(Theme.lime).accessibilityLabel("יש הדגמה") }
             if exercise.isCustom { Text("אישי").font(.system(size: 11)).foregroundStyle(Theme.fg3) }
         }
     }
+
+    /// Main muscles, then equipment (body weight alone is left out unless it is all there is).
+    private var caption: String {
+        let muscles = exercise.primary.compactMap { Labels.muscle[$0] }.joined(separator: ", ")
+        let gear = exercise.equipment.filter { $0 != "mat" && $0 != "bench" || exercise.equipment.count == 1 }.compactMap { Labels.equipment[$0] }
+        return [muscles, gear.joined(separator: ", ")].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
 }
 
-/// Pick an exercise from the library, or create a custom one by name.
+/// Pick an exercise from the library, or create a custom one by name. With `allowsMultiple`,
+/// rows toggle a check and "הוספה" hands back every chosen exercise, in the order picked.
 struct ExercisePickerSheet: View {
     @Environment(AppStore.self) private var app
     @Environment(\.dismiss) private var dismiss
+    var allowsMultiple = false
     var onPick: (Exercise) -> Void
-    @State private var query = ""
+    @State private var filter = ExerciseFilter()
+    @State private var chosen: [Exercise] = []
+    @State private var confirmClose = false
 
     var body: some View {
         NavigationStack {
+            let list = filter.apply(app.data.allExercises)
+            let custom = filter.query.trimmingCharacters(in: .whitespaces)
             List {
-                let n = Library.norm(query)
-                let list = app.data.allExercises.filter { n.isEmpty || Library.norm($0.name_he).contains(n) || Library.norm($0.name_en).contains(n) }
-                ForEach(list) { ex in Button { onPick(ex); dismiss() } label: { ExerciseRowLabel(exercise: ex) } }
-                if !query.trimmingCharacters(in: .whitespaces).isEmpty {
-                    Button { onPick(Exercise.custom(name: query.trimmingCharacters(in: .whitespaces), owner: app.userId)); dismiss() } label: {
-                        Label("יצירת תרגיל אישי: \(query)", systemImage: "plus")
+                if !custom.isEmpty {
+                    Button { addCustom(custom) } label: {
+                        Label("יצירת תרגיל אישי: \(custom)", systemImage: "plus")
+                    }
+                }
+                if list.isEmpty {
+                    if custom.isEmpty { ExerciseFilterEmptyState(filter: $filter) }
+                } else if filter.searching {
+                    ForEach(list) { row($0) }
+                } else {
+                    ForEach(ExerciseFilter.sections(list), id: \.key) { s in
+                        Section {
+                            ForEach(s.items) { row($0) }
+                        } header: { sectionHeader(s.key, s.items.count) }
                     }
                 }
             }
             .scrollContentBackground(.hidden)
             .background(ScreenBackground())
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "חיפוש תרגיל")
+            .searchable(text: $filter.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "חיפוש תרגיל")
+            .safeAreaInset(edge: .top, spacing: 0) { ExerciseFilterBar(filter: $filter, count: list.count) }
             .navigationTitle("בחירת תרגיל")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("סגירה") { dismiss() } } }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("סגירה") { if chosen.isEmpty { dismiss() } else { confirmClose = true } }
+                        .confirmationDialog("לסגור בלי להוסיף?", isPresented: $confirmClose, titleVisibility: .visible) {
+                            Button(chosen.count == 1 ? "הוספת התרגיל שנבחר" : "הוספת \(chosen.count) התרגילים שנבחרו") { finish(chosen) }
+                            Button("סגירה בלי להוסיף", role: .destructive) { dismiss() }
+                            Button("המשך בחירה", role: .cancel) {}
+                        } message: {
+                            Text(chosen.count == 1 ? "יש תרגיל אחד מסומן." : "יש \(chosen.count) תרגילים מסומנים.")
+                        }
+                }
+                if allowsMultiple {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(chosen.isEmpty ? "הוספה" : "הוספה (\(chosen.count))") { finish(chosen) }
+                            .disabled(chosen.isEmpty)
+                    }
+                }
+            }
+            #if DEBUG
+            .onAppear {
+                // -pickerChosen: two rows already checked (screenshots).
+                if allowsMultiple, ProcessInfo.processInfo.arguments.contains("-pickerChosen") {
+                    chosen = ["incline_db_press", "lat_pulldown"].compactMap { Library.shared.builtIn($0) }
+                }
+            }
+            #endif
         }
+    }
+
+    private func row(_ ex: Exercise) -> some View {
+        let on = chosen.contains { $0.id == ex.id }
+        return Button {
+            if allowsMultiple {
+                Haptics.tap()
+                if on { chosen.removeAll { $0.id == ex.id } } else { chosen.append(ex) }
+            } else {
+                finish([ex])
+            }
+        } label: {
+            HStack(spacing: 10) {
+                if allowsMultiple {
+                    Image(systemName: on ? "checkmark.circle.fill" : "circle")
+                        .font(.system(size: 20)).foregroundStyle(on ? Theme.lime : Theme.fg3)
+                }
+                ExerciseRowLabel(exercise: ex)
+            }
+            .contentShape(Rectangle())
+        }
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    /// Single mode: pick it and close. Multi mode: check it like any other row and keep choosing.
+    private func addCustom(_ name: String) {
+        let ex = Exercise.custom(name: name, owner: app.userId)
+        guard allowsMultiple else { finish([ex]); return }
+        Haptics.tap()
+        chosen.append(ex)
+        filter.query = ""
+    }
+
+    private func finish(_ list: [Exercise]) {
+        for ex in list { onPick(ex) }
+        dismiss()
     }
 }
 
