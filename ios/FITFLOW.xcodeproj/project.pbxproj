@@ -198,7 +198,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = FITFLOW;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
-				INFOPLIST_KEY_NSCameraUsageDescription = "צילום תפריט, תוכנית אימונים או תמונת התקדמות.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "סריקת ברקוד של מוצר, צילום תפריט, תוכנית אימונים או תמונת התקדמות.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "FITFLOW קורא צעדים, שינה, משקל ואנרגיה פעילה כדי להציג את ההרגלים וההתקדמות שלך.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "FITFLOW שומר את המשקל והאימונים שתיעדת ב-Apple Health.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "בחירת תמונה של תפריט, תוכנית אימונים או תמונת התקדמות.";
@@ -236,7 +236,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = FITFLOW;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
-				INFOPLIST_KEY_NSCameraUsageDescription = "צילום תפריט, תוכנית אימונים או תמונת התקדמות.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "סריקת ברקוד של מוצר, צילום תפריט, תוכנית אימונים או תמונת התקדמות.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "FITFLOW קורא צעדים, שינה, משקל ואנרגיה פעילה כדי להציג את ההרגלים וההתקדמות שלך.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "FITFLOW שומר את המשקל והאימונים שתיעדת ב-Apple Health.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "בחירת תמונה של תפריט, תוכנית אימונים או תמונת התקדמות.";

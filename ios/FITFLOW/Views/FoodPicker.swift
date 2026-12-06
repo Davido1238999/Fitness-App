@@ -1,7 +1,8 @@
 import SwiftUI
+import VisionKit
 
-/// Search a food (personal catalog, the built-in database, or packaged products online),
-/// choose an amount and see its calories and macros before adding it.
+/// Search a food by name, barcode or food code: the personal catalog, the built-in database
+/// (national nutrition database + USDA) and, automatically, packaged products online.
 struct FoodPickerSheet: View {
     @Environment(AppStore.self) private var app
     @Environment(\.dismiss) private var dismiss
@@ -12,41 +13,72 @@ struct FoodPickerSheet: View {
     @State private var online: [CatalogFood] = []
     @State private var searchingOnline = false
     @State private var onlineError: String?
+    @State private var onlineQuery = ""
     @State private var selected: CatalogFood?
     @State private var showManual = false
+    @State private var showScanner = false
 
     var body: some View {
         NavigationStack {
             List {
                 let local = app.searchFoods(query)
+                let trimmed = query.trimmingCharacters(in: .whitespaces)
                 if !local.isEmpty {
-                    Section(query.isEmpty ? "המזונות שלך ומזונות נפוצים" : "תוצאות") {
+                    Section(trimmed.isEmpty ? "המזונות שלך" : "תוצאות (\(local.count))") {
                         ForEach(local, id: \.id) { f in row(f) }
                     }
-                }
-                Section {
-                    Button {
-                        Task { await searchOnline() }
-                    } label: {
-                        Label(searchingOnline ? "מחפש…" : "חיפוש מוצר ארוז או ברקוד באינטרנט", systemImage: "barcode.viewfinder")
+                } else if trimmed.isEmpty {
+                    Section {
+                        Text("חפשו מתוך \(FoodDatabase.shared.count.formatted()) מזונות ומוצרים לפי שם, ברקוד או קוד מזון, או סרקו ברקוד של מוצר.")
+                            .font(.system(size: 14)).foregroundStyle(Theme.fg2)
                     }
-                    .disabled(query.trimmingCharacters(in: .whitespaces).count < 2 || searchingOnline)
-                    if let onlineError { Text(onlineError).foregroundStyle(Theme.danger).font(.system(size: 13)) }
-                    ForEach(online, id: \.id) { f in row(f) }
-                } footer: {
-                    Text("נתוני מוצרים ארוזים מ-Open Food Facts (מאגר שיתופי). כדאי לאמת מול התווית.")
+                }
+                if trimmed.count >= 2 {
+                    Section {
+                        if searchingOnline {
+                            HStack(spacing: 8) { ProgressView(); Text("מחפש מוצרים ארוזים…").foregroundStyle(Theme.fg2) }
+                        }
+                        if let onlineError { Text(onlineError).foregroundStyle(Theme.fg3).font(.system(size: 13)) }
+                        ForEach(online, id: \.id) { f in row(f) }
+                        if !searchingOnline && onlineQuery != trimmed {
+                            Button { Task { await searchOnline(trimmed) } } label: {
+                                Label("חיפוש מוצר ארוז באינטרנט", systemImage: "magnifyingglass")
+                            }
+                        }
+                    } header: {
+                        Text("מוצרים ארוזים")
+                    } footer: {
+                        Text("נתוני מוצרים ארוזים מ-Open Food Facts (מאגר שיתופי). כדאי לאמת מול התווית.")
+                    }
                 }
                 Section {
+                    Button { showScanner = true } label: { Label("סריקת ברקוד", systemImage: "barcode.viewfinder") }
                     Button { showManual = true } label: { Label("הזנה ידנית מתווית", systemImage: "square.and.pencil") }
+                } footer: {
+                    Text("מזונות כלליים: מאגר התזונה הלאומי של משרד הבריאות ו-USDA. ערכים ל-100 גרם.")
                 }
             }
             .scrollContentBackground(.hidden)
             .background(Theme.bg)
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "חיפוש: אורז, שניצל, במבה…")
-            .onSubmit(of: .search) { if app.searchFoods(query).isEmpty { Task { await searchOnline() } } }
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "שם, ברקוד או מק״ט: אורז, במבה, 7290000066318")
+            .onSubmit(of: .search) { Task { await searchOnline(query.trimmingCharacters(in: .whitespaces)) } }
+            .task(id: query) {
+                // Packaged products are looked up on their own once typing pauses.
+                let q = query.trimmingCharacters(in: .whitespaces)
+                online = []; onlineError = nil; onlineQuery = ""; searchingOnline = false
+                guard OpenFoodFacts.isBarcode(q) || q.count >= 3 else { return }
+                try? await Task.sleep(for: .milliseconds(OpenFoodFacts.isBarcode(q) ? 50 : 700))
+                guard !Task.isCancelled else { return }
+                await searchOnline(q)
+            }
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("סגירה") { dismiss() } } }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("סגירה") { dismiss() } }
+                ToolbarItem(placement: .primaryAction) {
+                    Button { showScanner = true } label: { Image(systemName: "barcode.viewfinder") }.accessibilityLabel("סריקת ברקוד")
+                }
+            }
             .sheet(item: $selected) { f in
                 AmountSheet(food: f) { item in
                     if f.source == .openfoodfacts || f.source == .label { app.saveCatalogFood(f) }
@@ -60,6 +92,9 @@ struct FoodPickerSheet: View {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { selected = saved }
                 }
             }
+            .sheet(isPresented: $showScanner) {
+                BarcodeScannerSheet { code in query = code }
+            }
         }
     }
 
@@ -67,7 +102,7 @@ struct FoodPickerSheet: View {
         Button { selected = f } label: {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 6) { Text(f.name).foregroundStyle(Theme.fg); SourceBadge(source: f.source) }
+                    HStack(spacing: 6) { Text(f.name).foregroundStyle(Theme.fg).multilineTextAlignment(.leading); SourceBadge(source: f.source) }
                     Text((f.brand.map { "\($0) · " } ?? "") + "ל-100 ג׳: ח \(f.protein_100g.clean) · פ \(f.carbs_100g.clean) · ש \(f.fat_100g.clean)")
                         .font(.system(size: 12)).foregroundStyle(Theme.fg3)
                 }
@@ -80,13 +115,95 @@ struct FoodPickerSheet: View {
         }
     }
 
-    private func searchOnline() async {
-        searchingOnline = true; onlineError = nil
+    private func searchOnline(_ q: String) async {
+        guard q.count >= 2, !searchingOnline || onlineQuery != q else { return }
+        searchingOnline = true; onlineError = nil; onlineQuery = q
+        defer { if onlineQuery == q { searchingOnline = false } }
         do {
-            online = try await OpenFoodFacts.search(query)
-            if online.isEmpty { onlineError = "לא נמצאו מוצרים. אפשר להזין ידנית מהתווית." }
-        } catch { onlineError = "החיפוש נכשל: \(error.localizedDescription)" }
-        searchingOnline = false
+            let found = try await OpenFoodFacts.search(q)
+            guard onlineQuery == q else { return }
+            let known = Set(app.searchFoods(q).compactMap(\.barcode))
+            online = found.filter { $0.barcode.map { !known.contains($0) } ?? true }
+            if found.isEmpty { onlineError = OpenFoodFacts.isBarcode(q) ? "הברקוד לא נמצא במאגר. אפשר להזין ידנית מהתווית." : "לא נמצאו מוצרים ארוזים." }
+        } catch is CancellationError {
+        } catch let e as URLError where e.code == .cancelled {
+        } catch {
+            if onlineQuery == q { onlineError = "אין חיבור לחיפוש המוצרים כרגע." }
+        }
+    }
+}
+
+/// Live camera barcode scanning (EAN/UPC on product packs). Returns the first code read.
+struct BarcodeScannerSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    var onCode: (String) -> Void
+    @State private var manual = ""
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if DataScannerViewController.isSupported && DataScannerViewController.isAvailable {
+                    BarcodeScannerView { code in onCode(code); dismiss() }
+                        .ignoresSafeArea(edges: .bottom)
+                        .overlay(alignment: .bottom) {
+                            Text("כוונו את המצלמה לברקוד שעל האריזה")
+                                .font(.system(size: 14, weight: .medium)).padding(.horizontal, 14).padding(.vertical, 8)
+                                .background(.ultraThinMaterial, in: Capsule()).padding(.bottom, 30)
+                        }
+                } else {
+                    VStack(spacing: 14) {
+                        Image(systemName: "barcode.viewfinder").font(.system(size: 44)).foregroundStyle(Theme.fg3)
+                        Text("סריקה במצלמה לא זמינה במכשיר הזה (או שאין הרשאת מצלמה). אפשר להקליד את המספר שמתחת לברקוד:")
+                            .multilineTextAlignment(.center).foregroundStyle(Theme.fg2)
+                        Field(label: "מספר ברקוד", text: $manual, keyboard: .numberPad)
+                        Button("חיפוש") { onCode(manual.filter(\.isNumber)); dismiss() }
+                            .buttonStyle(.primary).disabled(manual.filter(\.isNumber).count < 8)
+                        Spacer()
+                    }
+                    .padding(20)
+                }
+            }
+            .background(Theme.bg)
+            .navigationTitle("סריקת ברקוד")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("סגירה") { dismiss() } } }
+        }
+    }
+}
+
+private struct BarcodeScannerView: UIViewControllerRepresentable {
+    var onCode: (String) -> Void
+
+    func makeUIViewController(context: Context) -> DataScannerViewController {
+        let vc = DataScannerViewController(recognizedDataTypes: [.barcode(symbologies: [.ean13, .ean8, .upce, .code128])],
+                                           qualityLevel: .balanced, isHighlightingEnabled: true)
+        vc.delegate = context.coordinator
+        try? vc.startScanning()
+        return vc
+    }
+
+    func updateUIViewController(_ vc: DataScannerViewController, context: Context) {}
+
+    static func dismantleUIViewController(_ vc: DataScannerViewController, coordinator: Coordinator) { vc.stopScanning() }
+
+    func makeCoordinator() -> Coordinator { Coordinator(onCode: onCode) }
+
+    final class Coordinator: NSObject, DataScannerViewControllerDelegate {
+        let onCode: (String) -> Void
+        var done = false
+        init(onCode: @escaping (String) -> Void) { self.onCode = onCode }
+
+        func dataScanner(_ scanner: DataScannerViewController, didAdd items: [RecognizedItem], allItems: [RecognizedItem]) {
+            guard !done else { return }
+            for case let .barcode(b) in items {
+                if let code = b.payloadStringValue?.filter(\.isNumber), code.count >= 8 {
+                    done = true
+                    UINotificationFeedbackGenerator().notificationOccurred(.success)
+                    onCode(code)
+                    return
+                }
+            }
+        }
     }
 }
 

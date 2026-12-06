@@ -99,34 +99,46 @@ enum Importer {
 
 /// Packaged products by name or barcode (crowd-sourced label data, shown as an estimate to verify).
 enum OpenFoodFacts {
+    static func isBarcode(_ q: String) -> Bool {
+        q.trimmingCharacters(in: .whitespaces).range(of: #"^\d{8,14}$"#, options: .regularExpression) != nil
+    }
+
     static func search(_ q: String) async throws -> [CatalogFood] {
-        let fields = "code,product_name,product_name_he,brands,nutriments"
+        let fields = "code,product_name,product_name_he,brands,nutriments,serving_quantity"
         let trimmed = q.trimmingCharacters(in: .whitespaces)
-        let isBarcode = trimmed.range(of: #"^\d{8,14}$"#, options: .regularExpression) != nil
         var comps: URLComponents
-        if isBarcode {
+        if isBarcode(trimmed) {
             comps = URLComponents(string: "https://world.openfoodfacts.org/api/v2/product/\(trimmed).json")!
             comps.queryItems = [URLQueryItem(name: "fields", value: fields)]
         } else {
-            comps = URLComponents(string: "https://world.openfoodfacts.org/cgi/search.pl")!
-            comps.queryItems = [URLQueryItem(name: "search_terms", value: trimmed), URLQueryItem(name: "search_simple", value: "1"),
-                                URLQueryItem(name: "action", value: "process"), URLQueryItem(name: "json", value: "1"),
-                                URLQueryItem(name: "page_size", value: "20"), URLQueryItem(name: "fields", value: fields)]
+            comps = URLComponents(string: "https://search.openfoodfacts.org/search")!
+            comps.queryItems = [URLQueryItem(name: "q", value: trimmed), URLQueryItem(name: "page_size", value: "25"),
+                                URLQueryItem(name: "langs", value: "he,en"), URLQueryItem(name: "fields", value: fields)]
         }
-        var req = URLRequest(url: comps.url!)
+        var req = URLRequest(url: comps.url!, timeoutInterval: 20)
         req.setValue("FITFLOW-iOS/1.0", forHTTPHeaderField: "User-Agent")
         let (data, _) = try await URLSession.shared.data(for: req)
         let json = (try JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
-        let products: [[String: Any]] = isBarcode ? ((json["product"] as? [String: Any]).map { [$0] } ?? []) : (json["products"] as? [[String: Any]] ?? [])
-        return products.compactMap { p in
-            let n = p["nutriments"] as? [String: Any] ?? [:]
-            func v(_ k: String) -> Double? { (n[k] as? NSNumber)?.doubleValue }
-            guard let kcal = v("energy-kcal_100g") ?? v("energy_100g").map({ $0 / 4.184 }), let prot = v("proteins_100g") else { return nil }
-            let code = p["code"] as? String ?? ""
-            let name = (p["product_name_he"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? (p["product_name"] as? String) ?? "מוצר ללא שם"
-            return CatalogFood(id: "off_\(code)", user_id: "", name: name, brand: p["brands"] as? String, barcode: code.isEmpty ? nil : code,
-                               kcal_100g: kcal.round1, protein_100g: prot.round1, carbs_100g: (v("carbohydrates_100g") ?? 0).round1,
-                               fat_100g: (v("fat_100g") ?? 0).round1, unit_grams: nil, source: .openfoodfacts, source_ref: "openfoodfacts.org/product/\(code)")
-        }
+        let products: [[String: Any]] = isBarcode(trimmed)
+            ? ((json["product"] as? [String: Any]).map { [$0] } ?? [])
+            : (json["hits"] as? [[String: Any]] ?? json["products"] as? [[String: Any]] ?? [])
+        return products.compactMap(food)
+    }
+
+    private static func food(_ p: [String: Any]) -> CatalogFood? {
+        let n = p["nutriments"] as? [String: Any] ?? [:]
+        func v(_ k: String) -> Double? { (n[k] as? NSNumber)?.doubleValue ?? (n[k] as? String).flatMap(Double.init) }
+        guard let kcal = v("energy-kcal_100g") ?? v("energy_100g").map({ $0 / 4.184 }) else { return nil }
+        let code = p["code"] as? String ?? ""
+        let name = [p["product_name_he"], p["product_name"]].compactMap { $0 as? String }.first { !$0.isEmpty } ?? "מוצר ללא שם"
+        // Brands come as "a,b" (product API) or ["xx:a"] (search API).
+        let brandList = (p["brands"] as? [String]) ?? (p["brands"] as? String).map { $0.components(separatedBy: ",") } ?? []
+        let brand = brandList.map { $0.replacingOccurrences(of: #"^[a-z]{2}:"#, with: "", options: .regularExpression).trimmingCharacters(in: .whitespaces) }
+            .first { !$0.isEmpty }
+        let serving = (p["serving_quantity"] as? NSNumber)?.doubleValue ?? (p["serving_quantity"] as? String).flatMap(Double.init)
+        return CatalogFood(id: "off_\(code)", user_id: "", name: name, brand: brand, barcode: code.isEmpty ? nil : code,
+                           kcal_100g: kcal.round1, protein_100g: (v("proteins_100g") ?? 0).round1, carbs_100g: (v("carbohydrates_100g") ?? 0).round1,
+                           fat_100g: (v("fat_100g") ?? 0).round1, unit_grams: serving.flatMap { $0 > 0 ? $0.round1 : nil },
+                           source: .openfoodfacts, source_ref: "openfoodfacts.org/product/\(code)")
     }
 }

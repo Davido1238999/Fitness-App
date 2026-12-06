@@ -104,18 +104,25 @@ extension AppStore {
     func saveCatalogFood(_ food: CatalogFood) -> CatalogFood {
         if let dup = data.food_catalog.first(where: { $0.name == food.name && $0.brand == food.brand }) { return dup }
         var row = food
-        if row.id.isEmpty || row.id.hasPrefix("usda_") || row.id.hasPrefix("off_") { row.id = newID() }
+        if row.id.isEmpty || row.id.hasPrefix("usda_") || row.id.hasPrefix("il_") || row.id.hasPrefix("off_") { row.id = newID() }
         upsert(\.food_catalog, .food_catalog, row)
         return row
     }
 
-    /// Catalog plus the built-in USDA reference foods, for search.
+    /// The personal catalog first (by name, brand or barcode), then the built-in database
+    /// (national nutrition database and USDA reference foods) by name or food code.
     func searchFoods(_ q: String) -> [CatalogFood] {
         let n = Library.norm(q)
         guard !n.isEmpty else { return Array(data.food_catalog.prefix(20)) }
-        let mine = data.food_catalog.filter { Library.norm($0.name).contains(n) }
-        let refs = Library.shared.referenceFoods.filter { r in Library.norm(r.name).contains(n) || r.aliases.contains { Library.norm($0).contains(n) } }.map(\.catalog)
-        return Array((mine + refs).prefix(30))
+        let tokens = n.split(separator: " ").map(String.init)
+        let mine = data.food_catalog.filter { f in
+            if f.barcode == n { return true }
+            let hay = Library.norm(f.name + " " + (f.brand ?? ""))
+            return tokens.allSatisfy { hay.contains($0) }
+        }
+        let names = Set(mine.map(\.name))
+        let built = FoodDatabase.shared.search(q).filter { !names.contains($0.name) }
+        return Array((mine + built).prefix(60))
     }
 
     // MARK: Water and habits
