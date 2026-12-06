@@ -473,7 +473,7 @@ struct CoachOrb: View {
     private func orb(angle: Double, highlight t: Double) -> some View {
         ZStack {
             Circle()
-                .fill(AngularGradient(colors: [Theme.lime, Theme.water, Color(hex: 0x9b8cff), Theme.lime], center: .center,
+                .fill(AngularGradient(colors: [Theme.lime, Color(hex: 0xff8a3d), Color(hex: 0xff4d6d), Color(hex: 0x8c0f1a), Theme.lime], center: .center,
                                       angle: .radians(angle)))
                 .blur(radius: size * 0.12)
             Circle()
