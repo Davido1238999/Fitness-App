@@ -15,6 +15,7 @@ struct WorkoutsView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    todayAction
                     if let plan = app.data.activeWorkoutPlan {
                         planHeader(plan)
                         ForEach(0..<7, id: \.self) { wd in dayRow(plan: plan, weekday: wd) }
@@ -35,7 +36,6 @@ struct WorkoutsView: View {
                         Card { HStack { Image(systemName: "figure.strengthtraining.traditional"); Text("ספריית תרגילים"); Spacer(); Image(systemName: "chevron.left").foregroundStyle(Theme.fg3) } }
                     }
                     .buttonStyle(.plain)
-                    Button { app.startWorkout(nil); openLive() } label: { Label("אימון חופשי", systemImage: "play.fill") }.buttonStyle(.secondary)
                 }
                 .padding(16)
             }
@@ -46,7 +46,7 @@ struct WorkoutsView: View {
                     Menu {
                         Button { showImport = true } label: { Label("ייבוא תוכנית", systemImage: "doc.text.viewfinder") }
                         Button { askNew = true } label: { Label("תוכנית ריקה חדשה", systemImage: "plus") }
-                    } label: { Image(systemName: "plus") }
+                    } label: { ToolbarLabel("תוכנית", icon: "plus") }
                 }
             }
             .sheet(isPresented: $showImport) { if Subscriptions.shared.isPro { ImportWorkoutSheet() } else { PaywallView(highlight: .smartImport) } }
@@ -55,6 +55,27 @@ struct WorkoutsView: View {
                 TextField("שם", text: $newName)
                 Button("יצירה") { app.createWorkoutPlan(name: newName.isEmpty ? "התוכנית שלי" : newName, drafts: []); newName = "" }
                 Button("ביטול", role: .cancel) {}
+            }
+        }
+    }
+
+    /// What to do now: continue the open workout, start today's, or start a free one.
+    @ViewBuilder private var todayAction: some View {
+        let today = app.data.workoutFor(Clock.today())
+        Card {
+            if let open = app.data.openSession {
+                Text("אימון בתהליך").font(.system(size: 13)).foregroundStyle(Theme.fg2)
+                Text(open.workout_day_id.flatMap { id in app.data.workout_days.first { $0.id == id }?.name } ?? "אימון חופשי")
+                    .font(.system(size: 20, weight: .bold))
+                Button { openLive() } label: { Label("חזרה לאימון", systemImage: "play.fill") }.buttonStyle(.primary)
+            } else if let d = today, !d.is_rest {
+                Text("האימון של היום" + (d.time.map { " · \($0)" } ?? "")).font(.system(size: 13)).foregroundStyle(Theme.fg2)
+                Text(d.name).font(.system(size: 20, weight: .bold))
+                Button { app.startWorkout(d); openLive() } label: { Label("התחלת אימון", systemImage: "play.fill") }.buttonStyle(.primary)
+                Button("אימון חופשי במקום") { app.startWorkout(nil); openLive() }.buttonStyle(.secondary)
+            } else {
+                Text(today?.is_rest == true ? "היום יום מנוחה" : "אין אימון מתוכנן להיום").font(.system(size: 13)).foregroundStyle(Theme.fg2)
+                Button { app.startWorkout(nil); openLive() } label: { Label("אימון חופשי", systemImage: "play.fill") }.buttonStyle(.primary)
             }
         }
     }
@@ -73,17 +94,18 @@ struct WorkoutsView: View {
             dayCard(d)
         } else {
             HStack {
-                Text(Clock.weekdaysHe[weekday]).foregroundStyle(Theme.fg3)
+                Text(Clock.weekdaysHe[weekday]).font(.system(size: 14)).foregroundStyle(Theme.fg3)
                 Spacer()
-                Button("הוספת אימון") {
+                Button {
                     let d = WorkoutDay(id: newID(), user_id: app.userId, plan_id: plan.id, weekday: weekday, name: "אימון \(Clock.weekdaysShort[weekday])",
                                        muscle_groups: [], est_minutes: 10, time: "18:00", is_rest: false, sort: weekday)
                     app.upsert(\.workout_days, .workout_days, d)
                     editDay = d
-                }
-                .font(.system(size: 14))
+                } label: { Label("הוספה", systemImage: "plus") }
+                .font(.system(size: 14, weight: .medium))
+                .accessibilityLabel("הוספת אימון ביום \(Clock.weekdaysHe[weekday])")
             }
-            .padding(.horizontal, 14).padding(.vertical, 10)
+            .padding(.horizontal, 14).padding(.vertical, 6)
             .overlay(RoundedRectangle(cornerRadius: Theme.rCard).stroke(Theme.line, style: StrokeStyle(lineWidth: 1, dash: [4])))
         }
     }

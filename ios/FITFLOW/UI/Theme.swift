@@ -184,13 +184,21 @@ func intBinding(_ get: @escaping () -> Int?, _ set: @escaping (Int?) -> Void) ->
 struct MacroRow: View {
     var macros: Macros
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 12) {
             Text("\(Int(macros.calories)) קלוריות").foregroundStyle(Theme.fg)
-            Text("ח \(macros.protein_g.clean)").foregroundStyle(Theme.protein)
-            Text("פ \(macros.carbs_g.clean)").foregroundStyle(Theme.carbs)
-            Text("ש \(macros.fat_g.clean)").foregroundStyle(Theme.fat)
+            part("חלבון", macros.protein_g, Theme.protein)
+            part("פחמימה", macros.carbs_g, Theme.carbs)
+            part("שומן", macros.fat_g, Theme.fat)
         }
         .font(.system(size: 13, weight: .medium).monospacedDigit())
+        .lineLimit(1).minimumScaleFactor(0.8)
+    }
+
+    private func part(_ name: String, _ g: Double, _ color: Color) -> some View {
+        HStack(spacing: 4) {
+            Circle().fill(color).frame(width: 6, height: 6)
+            Text("\(name) \(Int(g.rounded()))").foregroundStyle(Theme.fg2)
+        }
     }
 }
 
@@ -222,5 +230,19 @@ enum Haptics {
         case .error: g.notificationOccurred(.error)
         case .info: break
         }
+    }
+}
+
+/// Toolbar button with a word next to the icon (a bare "+" does not say what it adds).
+struct ToolbarLabel: View {
+    var text: String
+    var icon: String
+    init(_ text: String, icon: String) { self.text = text; self.icon = icon }
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: icon).font(.system(size: 14, weight: .semibold))
+            Text(text).font(.system(size: 15, weight: .medium))
+        }
+        .padding(.horizontal, 4)
     }
 }

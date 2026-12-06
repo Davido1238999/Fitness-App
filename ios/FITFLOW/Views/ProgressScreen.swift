@@ -20,7 +20,7 @@ struct ProgressScreen: View {
             }
             .background(Theme.bg)
             .navigationTitle("התקדמות")
-            .toolbar { ToolbarItem(placement: .primaryAction) { Button { showMeasure = true } label: { Image(systemName: "plus") } } }
+            .toolbar { ToolbarItem(placement: .primaryAction) { Button { showMeasure = true } label: { ToolbarLabel("שקילה", icon: "plus") } } }
             .sheet(isPresented: $showMeasure) { MeasurementSheet() }
         }
     }

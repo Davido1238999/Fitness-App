@@ -109,7 +109,13 @@ struct ToastView: View {
 
 struct MainTabs: View {
     @Environment(AppStore.self) private var app
-    @State private var tab = 0
+    @State private var tab = MainTabs.startTab
+    /// Debug: -tab N opens on a given tab (for screenshots).
+    static var startTab: Int {
+        let a = ProcessInfo.processInfo.arguments
+        if let i = a.firstIndex(of: "-tab"), i + 1 < a.count, let n = Int(a[i + 1]) { return n }
+        return 0
+    }
     @State private var showLive = false
     @State private var showPaywall = false
     @State private var quickAdd: String?     // scan | photo, opened from a widget

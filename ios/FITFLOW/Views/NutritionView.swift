@@ -29,7 +29,7 @@ struct NutritionView: View {
                     Menu {
                         Button { showImport = true } label: { Label("ייבוא תפריט (טקסט, PDF, תמונה)", systemImage: "doc.text.viewfinder") }
                         Button { askNewPlan = true } label: { Label("תפריט ריק חדש", systemImage: "plus") }
-                    } label: { Image(systemName: "plus") }
+                    } label: { ToolbarLabel("תפריט", icon: "plus") }
                 }
             }
             .sheet(isPresented: $showImport) { if Subscriptions.shared.isPro { ImportMenuSheet() } else { PaywallView(highlight: .smartImport) } }
@@ -113,15 +113,24 @@ struct TodayLog: View {
             Card {
                 SectionTitle("נאכל היום")
                 ForEach(logs) { log in
-                    let title = log.meal_id.flatMap { id in app.data.meals.first { $0.id == id }?.name } ?? "תוספת"
+                    let title = log.meal_id.flatMap { id in app.data.meals.first { $0.id == id }?.name } ?? log.items.first?.name ?? "נוסף ידנית"
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
                             Text(title).font(.system(size: 15, weight: .semibold))
                             Spacer()
                             Text("\(Int(log.items.totalMacros.calories)) קלוריות").monospacedDigit().foregroundStyle(Theme.fg2)
-                            Button { app.remove(\.nutrition_logs, .nutrition_logs, ids: [log.id]) } label: { Image(systemName: "trash").foregroundStyle(Theme.fg3) }
+                            Button {
+                                app.remove(\.nutrition_logs, .nutrition_logs, ids: [log.id])
+                                app.show(.info, "\(title) הוסר מהיומן", actionLabel: "ביטול") { app.upsert(\.nutrition_logs, .nutrition_logs, log) }
+                            } label: {
+                                Image(systemName: "xmark").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.fg3)
+                                    .frame(width: 32, height: 32).background(Theme.s3, in: Circle())
+                            }
+                            .accessibilityLabel("הסרת \(title) מהיומן")
                         }
-                        Text(log.items.map(\.name).joined(separator: ", ")).font(.system(size: 13)).foregroundStyle(Theme.fg3)
+                        if log.meal_id != nil || log.items.count > 1 {
+                            Text(log.items.map(\.name).joined(separator: ", ")).font(.system(size: 13)).foregroundStyle(Theme.fg3)
+                        }
                     }
                 }
             }

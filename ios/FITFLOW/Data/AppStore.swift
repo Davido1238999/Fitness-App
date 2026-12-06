@@ -53,6 +53,9 @@ final class AppStore {
             data = try await backend.loadAll()
             phase = .ready
             applyWidgetActions()
+            #if DEBUG
+            DemoData.seedIfNeeded(self)
+            #endif
             scheduleAfterChange()
         } catch {
             if case BackendError.http(let code, _) = error, code == 401 || code == 403 {
