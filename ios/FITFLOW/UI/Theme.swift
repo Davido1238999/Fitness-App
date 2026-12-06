@@ -25,6 +25,7 @@ enum Theme {
     static let fat = Color(hex: 0xff8169)
     static let water = Color(hex: 0x53d3ea)
     static let danger = Color(hex: 0xff5d5d)
+    static let dangerPressed = Color(hex: 0xb83a3a)
 
     static let rCard: CGFloat = 20
     static let rControl: CGFloat = 12
@@ -135,8 +136,9 @@ struct DangerButtonStyle: ButtonStyle {
         configuration.label
             .font(.system(size: 16, weight: .semibold))
             .frame(maxWidth: .infinity, minHeight: 50)
-            .foregroundStyle(.white)
-            .background(Theme.danger.opacity(configuration.isPressed ? 0.8 : 1), in: RoundedRectangle(cornerRadius: Theme.rControl, style: .continuous))
+            .foregroundStyle(.white.opacity(configuration.isPressed ? 0.85 : 1))
+            .background(configuration.isPressed ? Theme.dangerPressed : Theme.danger, in: RoundedRectangle(cornerRadius: Theme.rControl, style: .continuous))
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
     }
 }

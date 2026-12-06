@@ -96,9 +96,13 @@ struct LiveWorkoutView: View {
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 0) {
                 Divider().overlay(Theme.line)
-                Button {
-                    if sets(s).isEmpty { confirmEmpty = true } else { showFinish = true }
-                } label: { Label("סיום אימון", systemImage: "flag.checkered") }
+                Button { tapFinish(s) } label: {
+                    // In RTL the first item sits on the right: text, then the flag on its left.
+                    HStack(spacing: 8) {
+                        Text("סיום אימון")
+                        Image(systemName: "flag.checkered")
+                    }
+                }
                 .buttonStyle(.danger)
                 .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 6)
             }
@@ -134,10 +138,10 @@ struct LiveWorkoutView: View {
             let all = sets(s)
             Text("\(all.count) סטים · \(Int(all.reduce(0) { $0 + $1.weight_kg * Double($1.reps) }).formatted()) ק״ג נפח כולל")
         }
-        .confirmationDialog("עוד לא רשמת אף סט", isPresented: $confirmEmpty, titleVisibility: .visible) {
+        .alert("עוד לא רשמת אף סט", isPresented: $confirmEmpty) {
             Button("ביטול האימון בלי לשמור", role: .destructive) { pendingEnd = .abandon }
             Button("להמשיך להתאמן", role: .cancel) {}
-        }
+        } message: { Text("אין מה לשמור באימון הזה.") }
         .confirmationDialog("לבטל את האימון?", isPresented: $confirmAbandon, titleVisibility: .visible) {
             Button("ביטול האימון", role: .destructive) { pendingEnd = .abandon }
             Button("חזרה לאימון", role: .cancel) {}
@@ -161,6 +165,10 @@ struct LiveWorkoutView: View {
             if restEnd == nil, let end = LiveActivityBridge.restEnd, end > Date() { restStart = Date(); restEnd = end }
             LiveActivityBridge.sync(app.data)
             #if DEBUG
+            // -liveTapFinish: presses "סיום אימון" (for screenshots of what follows).
+            if ProcessInfo.processInfo.arguments.contains("-liveTapFinish") {
+                Task { try? await Task.sleep(for: .seconds(2)); tapFinish(s) }
+            }
             // -liveAutoFinish: opens "finish", then chooses "סיום ושמירה" (tests the closing path).
             if ProcessInfo.processInfo.arguments.contains("-liveAutoFinish") {
                 Task {
@@ -171,6 +179,11 @@ struct LiveWorkoutView: View {
             #endif
         }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+    }
+
+    private func tapFinish(_ s: WorkoutSession) {
+        Haptics.tap()
+        if sets(s).isEmpty { confirmEmpty = true } else { showFinish = true }
     }
 
     // MARK: Header
