@@ -224,7 +224,7 @@ struct PaywallView: View {
 enum Legal {
     /// Apple's standard EULA unless the site publishes its own terms.
     static let terms = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
-    static let privacy = URL(string: "https://davidfit.netlify.app/privacy")!
+    static let privacy = URL(string: "\(SiteAPI.defaultBase)/privacy")!
 }
 
 // MARK: - Pieces

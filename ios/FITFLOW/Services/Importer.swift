@@ -3,8 +3,14 @@ import Foundation
 /// The website's AI routes. Every call carries the App Store's signed proof of the
 /// FITFLOW Pro subscription; the server checks it with Apple before doing paid work.
 enum SiteAPI {
+    static let defaultBase = "https://fitness-app-by-david.netlify.app"
+
+    /// A custom server set in sync settings, or the default. The old address
+    /// (davidfit.netlify.app) is no longer served, so a saved copy of it is ignored.
     static var base: String {
-        (UserDefaults.standard.string(forKey: "fitflow.site") ?? "https://davidfit.netlify.app").trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        let saved = UserDefaults.standard.string(forKey: "fitflow.site")?.trimmingCharacters(in: CharacterSet(charactersIn: "/ "))
+        guard let saved, !saved.isEmpty, !saved.contains("davidfit.netlify.app") else { return defaultBase }
+        return saved
     }
 
     enum Failure: LocalizedError {

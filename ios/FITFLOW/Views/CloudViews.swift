@@ -56,7 +56,7 @@ struct CloudSettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var url = SupabaseConfig.load()?.url ?? ""
     @State private var key = SupabaseConfig.load()?.anonKey ?? ""
-    @State private var site = UserDefaults.standard.string(forKey: "fitflow.site") ?? "https://davidfit.netlify.app"
+    @State private var site = SiteAPI.base
 
     var body: some View {
         NavigationStack {
