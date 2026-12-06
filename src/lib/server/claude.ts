@@ -25,6 +25,8 @@ type Block = Anthropic.Beta.Messages.BetaContentBlockParam;
 export async function structured<S extends z.ZodType>(opts: {
   system: string;
   content: Block[];
+  /** Full conversation instead of a single user turn (content is then ignored). */
+  messages?: Anthropic.Beta.Messages.BetaMessageParam[];
   schema: S;
   maxTokens?: number;
   /** Defaults to claude-opus-5-5. */
@@ -39,7 +41,7 @@ export async function structured<S extends z.ZodType>(opts: {
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
     system: opts.system,
-    messages: [{ role: "user", content: opts.content }],
+    messages: opts.messages ?? [{ role: "user", content: opts.content }],
     output_config: { format: betaZodOutputFormat(opts.schema), ...(opts.effort ? { effort: opts.effort } : {}) },
   });
   if (msg.stop_reason === "refusal") throw new AIError("הבקשה נדחתה על ידי המודל", 422);

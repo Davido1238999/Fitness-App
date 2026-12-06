@@ -10,6 +10,8 @@ struct FitflowApp: App {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-paywallPreview") { PaywallView() }
         else if ProcessInfo.processInfo.arguments.contains("-mealPhotoPreview") { MealPhotoSheet { _ in } }
+        else if ProcessInfo.processInfo.arguments.contains("-coachPreview") { CoachView().onAppear { CoachStore.shared.loadDemo() } }
+        else if ProcessInfo.processInfo.arguments.contains("-coachIntroPreview") { CoachView() }
         else { RootView() }
         #else
         RootView()
@@ -95,11 +97,11 @@ struct MainTabs: View {
 
     var body: some View {
         TabView(selection: $tab) {
-            HomeView(openLive: { showLive = true }).tabItem { Label("היום", systemImage: "sun.max") }.tag(0)
+            HomeView(openLive: { showLive = true }, openCoach: { tab = 2 }).tabItem { Label("היום", systemImage: "sun.max") }.tag(0)
             NutritionView().tabItem { Label("תזונה", systemImage: "fork.knife") }.tag(1)
-            WorkoutsView(openLive: { showLive = true }).tabItem { Label("אימונים", systemImage: "dumbbell") }.tag(2)
-            ProgressScreen().tabItem { Label("התקדמות", systemImage: "chart.line.uptrend.xyaxis") }.tag(3)
-            ProfileView().tabItem { Label("פרופיל", systemImage: "person") }.tag(4)
+            CoachView().tabItem { Label("מאמן", systemImage: "sparkles") }.tag(2)
+            WorkoutsView(openLive: { showLive = true }).tabItem { Label("אימונים", systemImage: "dumbbell") }.tag(3)
+            ProgressScreen().tabItem { Label("התקדמות", systemImage: "chart.line.uptrend.xyaxis") }.tag(4)
         }
         .fullScreenCover(isPresented: $showLive) { LiveWorkoutView() }
         .sheet(isPresented: $showPaywall) { PaywallView() }

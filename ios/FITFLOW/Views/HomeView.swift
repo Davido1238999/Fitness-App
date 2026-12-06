@@ -3,7 +3,9 @@ import SwiftUI
 struct HomeView: View {
     @Environment(AppStore.self) private var app
     var openLive: () -> Void
+    var openCoach: () -> Void = {}
     @State private var date = Clock.today()
+    @State private var showProfile = false
     @State private var timeEdit: TimelineItem?
     @State private var mealDetail: Meal?
     @State private var showExtra = false
@@ -29,6 +31,7 @@ struct HomeView: View {
                         }
                     }
                     NutritionSummary(date: date)
+                    if date == Clock.today() && CoachStore.shared.checkinDue { CoachTeaser(onTap: openCoach) }
                     if !resched.proposals.isEmpty || resched.note != nil {
                         RescheduleCard(date: date, proposals: resched.proposals, note: resched.note)
                     }
@@ -65,6 +68,11 @@ struct HomeView: View {
             Button { date = Clock.addDays(date, -1) } label: { Image(systemName: "chevron.right") }.buttonStyle(.secondary)
             if date != Clock.today() { Button("היום") { date = Clock.today() }.buttonStyle(.secondary) }
             Button { date = Clock.addDays(date, 1) } label: { Image(systemName: "chevron.left") }.buttonStyle(.secondary)
+            Button { showProfile = true } label: {
+                Image(systemName: "person.crop.circle").font(.system(size: 26)).foregroundStyle(Theme.fg2)
+            }
+            .accessibilityLabel("פרופיל")
+            .sheet(isPresented: $showProfile) { ProfileView() }
         }
     }
 
@@ -354,6 +362,28 @@ struct HabitsCard: View {
                 if let target { Text("/ \(target.clean)").foregroundStyle(Theme.fg3) }
             }
             .font(.system(size: 15))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// Nudges toward the weekly check-in when one is due.
+private struct CoachTeaser: View {
+    var onTap: () -> Void
+    var body: some View {
+        Button(action: onTap) {
+            HStack(spacing: 14) {
+                CoachOrb(size: 40)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("הבדיקה השבועית מוכנה").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.fg)
+                    Text("המאמן יסכם את השבוע ויציע התאמות").font(.system(size: 13)).foregroundStyle(Theme.fg2)
+                }
+                Spacer()
+                Image(systemName: "chevron.left").foregroundStyle(Theme.fg3)
+            }
+            .padding(14)
+            .background(Theme.s1, in: RoundedRectangle(cornerRadius: Theme.rCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Theme.rCard, style: .continuous).stroke(Theme.lime.opacity(0.25)))
         }
         .buttonStyle(.plain)
     }

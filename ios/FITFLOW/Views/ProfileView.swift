@@ -191,7 +191,7 @@ private struct ProSection: View {
                         ProBadge(size: 40)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("FITFLOW Pro").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.fg)
-                            Text(subs.trialEligible ? "צילום ארוחה, סריקת ברקוד, מוצרים ארוזים וייבוא חכם. 7 ימים חינם." : "צילום ארוחה, סריקת ברקוד, מוצרים ארוזים וייבוא חכם.")
+                            Text(subs.trialEligible ? "מאמן אישי, צילום ארוחה, סריקת ברקוד ועוד. 7 ימים חינם." : "מאמן אישי, צילום ארוחה, סריקת ברקוד ועוד.")
                                 .font(.system(size: 13)).foregroundStyle(Theme.fg2)
                         }
                         Spacer()
