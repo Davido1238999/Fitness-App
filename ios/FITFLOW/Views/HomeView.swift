@@ -30,6 +30,7 @@ struct HomeView: View {
                             .background(Theme.lime, in: RoundedRectangle(cornerRadius: Theme.rCard))
                         }
                     }
+                    DailyRings(date: date)
                     NutritionSummary(date: date)
                     if date == Clock.today() && CoachStore.shared.checkinDue { CoachTeaser(onTap: openCoach) }
                     if !resched.proposals.isEmpty || resched.note != nil {
