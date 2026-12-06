@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 };
 
 const UPDATED = "6 בדצמבר 2026";
-const CONTACT = process.env.NEXT_PUBLIC_CONTACT_EMAIL;
+const CONTACT = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "davidohayonmain@gmail.com";
 
 const sections: { title: string; body: React.ReactNode }[] = [
   {

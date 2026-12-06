@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description: "FITFLOW לאייפון: תזונה, אימונים והתקדמות. תמיכה, מנוי ופרטיות.",
 };
 
-const CONTACT = process.env.NEXT_PUBLIC_CONTACT_EMAIL;
+const CONTACT = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "davidohayonmain@gmail.com";
 
 const faq: { q: string; a: React.ReactNode }[] = [
   {
