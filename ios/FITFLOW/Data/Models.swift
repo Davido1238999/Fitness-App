@@ -136,7 +136,7 @@ enum NutritionSource: String, Codable, CaseIterable {
     }
 }
 
-struct Macros: Equatable {
+struct Macros: Equatable, Hashable, Codable {
     var calories: Double = 0
     var protein_g: Double = 0
     var carbs_g: Double = 0

@@ -416,6 +416,8 @@ struct DebugPage: View {
             case "habit": HabitDetailView(key: "steps", name: "צעדים", icon: "figure.walk", date: Clock.today())
             case "history": TrainingLogView()
             case "habits": HabitsView()
+            case "supps": SupplementsView()
+            case "suppadd": SupplementPresets { _ in }
             case "focus": FocusPicker()
             case "timeline":
                 ScrollView { VStack(spacing: 12) {

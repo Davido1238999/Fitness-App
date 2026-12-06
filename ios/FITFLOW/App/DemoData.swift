@@ -57,6 +57,19 @@ enum DemoData {
             app.setHabit("steps", value: steps[i], date: d)
             if i % 3 != 1 { app.setHabit("stretch", value: 1, date: d) }
         }
+        if SupplementStore.list.isEmpty {
+            var c = SupplementStore.presets[0]; c.id = "demo-creatine"
+            var w = SupplementStore.presets[1]; w.id = "demo-whey"; w.times = ["10:00", "18:30"]
+            var dd = SupplementStore.presets[2]; dd.id = "demo-vitd"
+            SupplementStore.list = [c, w, dd]
+            for i in 0..<13 {
+                let d = Clock.addDays(Clock.today(), -13 + i)
+                if i % 4 != 2 { app.setHabit("supp:demo-creatine", value: 1, date: d) }
+                app.setHabit("supp:demo-whey", value: i % 3 == 0 ? 1 : 2, date: d)
+                if i % 2 == 0 { app.setHabit("supp:demo-vitd", value: 1, date: d) }
+            }
+            app.setHabit("supp:demo-creatine", value: 1, date: Clock.today())
+        }
     }
 }
 #endif

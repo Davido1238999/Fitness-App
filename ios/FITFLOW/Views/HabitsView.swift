@@ -113,6 +113,11 @@ struct HabitsView: View {
                         if h.id != focus.last?.id { Divider().overlay(Theme.line) }
                     }
                 }
+                NavigationLink { SupplementsView() } label: {
+                    Card { MoreHeader(icon: "pills.fill", title: "תוספי תזונה", color: Theme.lime,
+                                      trailing: app.supplements.isEmpty ? "הוספה" : "\(app.supplements.filter { app.suppDone($0) }.count)/\(app.supplements.count)") }
+                }
+                .buttonStyle(.plain)
                 ConsistencyGrid(habits: focus, days: 14)
                 streaks(focus)
             }

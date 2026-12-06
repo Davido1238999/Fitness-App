@@ -61,6 +61,7 @@ struct HomeView: View {
                                     onStart: { app.startWorkout(it.day); openLive() })
                     }
                     WaterCard(date: date)
+                    if date == Clock.today() { HomeSupplementsCard() }
                     HomeHabitsCard(date: date)
                 }
                 .padding(16)

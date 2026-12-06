@@ -126,6 +126,7 @@ struct MainTabs: View {
     }
     @State private var showLive = false
     @State private var showPaywall = false
+    @State private var showSupps = false
     @State private var quickAdd: String?     // scan | photo, opened from a widget
     @Environment(\.scenePhase) private var scenePhase
 
@@ -140,6 +141,7 @@ struct MainTabs: View {
         case "meals": tab = 1
         case "scan", "photo": tab = 1; quickAdd = route
         case "coach": tab = 2
+        case "supplements": showSupps = true
         case "coach:checkin":
             tab = 2
             Task { await CoachStore.shared.checkin(app: app) }
@@ -165,6 +167,7 @@ struct MainTabs: View {
             WorkoutSummaryView(sessionId: ref.id)
         }
         .sheet(isPresented: $showPaywall) { PaywallView() }
+        .sheet(isPresented: $showSupps) { NavigationStack { SupplementsView() } }
         .sheet(isPresented: Binding(get: { quickAdd != nil }, set: { if !$0 { quickAdd = nil } })) {
             FoodPickerSheet(title: "מה אכלת?", onPick: { app.logExtraFood($0) }, startWith: quickAdd)
         }
@@ -182,6 +185,13 @@ struct MainTabs: View {
         .task {
             _ = await Notifications.requestPermission()
             await Notifications.reschedule(app.data)
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("-notifDump") {
+                let ids = await UNUserNotificationCenter.current().pendingNotificationRequests().filter { $0.identifier.contains("supp") }
+                for r in ids { NSLog("NOTIF %@ | %@ | %@", r.identifier, r.content.title, r.content.categoryIdentifier) }
+                NSLog("NOTIF total supp=%d authorized=%d", ids.count, await Notifications.isAuthorized() ? 1 : 0)
+            }
+            #endif
             await Health.shared.sync(into: app)
         }
     }

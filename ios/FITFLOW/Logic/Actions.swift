@@ -164,6 +164,8 @@ extension AppStore {
                 logSet(session: session.id, exercise: row.exercise_id, index: index, reps: reps, weight: row.weight_kg ?? lastWeight ?? 0)
                 LiveActivityBridge.restEnd = a.at.addingTimeInterval(TimeInterval(row.rest_sec))
                 sets += 1
+            case "supp_taken":
+                if let sp = supplements.first(where: { $0.id == a.id }) { takeSupplement(sp, on: a.date, quiet: true) }
             case "workout_finish":
                 if let open = data.openSession { finishWorkout(open.id, notes: nil) }
             default: break

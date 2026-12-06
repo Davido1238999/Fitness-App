@@ -47,6 +47,9 @@ struct ProfileView: View {
                         NavigationLink { MealRemindersView() } label: {
                             Label("תזכורות ארוחות ושעות", systemImage: "fork.knife.circle")
                         }
+                        NavigationLink { SupplementsView() } label: {
+                            Label("תוספי תזונה ותזכורות", systemImage: "pills")
+                        }
                         NavigationLink { SmokingView() } label: {
                             Label("מעקב עישון ותוכנית הפסקה", systemImage: "smoke")
                         }

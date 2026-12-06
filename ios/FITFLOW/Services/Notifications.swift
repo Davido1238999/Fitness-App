@@ -17,6 +17,7 @@ enum Notifications {
         let c = UNMutableNotificationContent()
         c.userInfo = userInfo
         if userInfo["meal_id"] != nil { c.categoryIdentifier = mealCategory }
+        if userInfo["supp_id"] != nil { c.categoryIdentifier = suppCategory }
         c.title = title
         c.body = "הגיע הזמן (נדחה ב-\(minutes) דקות)"
         c.sound = .default
@@ -26,23 +27,36 @@ enum Notifications {
 
     private struct Item {
         var date: Date; var id: String; var title: String; var body: String
-        var mealId: ID? = nil; var day: ISODate? = nil
+        var mealId: ID? = nil; var suppId: String? = nil; var day: ISODate? = nil
     }
 
     static let mealCategory = "MEAL"
+    static let suppCategory = "SUPP"
 
     /// "אכלתי" / "דחה ב-15 דקות" / "דילגתי" on meal reminders (long-press or pull down the banner).
     static func registerCategories() {
         let eaten = UNNotificationAction(identifier: "EAT", title: "אכלתי", options: [], icon: UNNotificationActionIcon(systemImageName: "checkmark"))
         let snooze = UNNotificationAction(identifier: "SNOOZE", title: "הזכר לי בעוד 15 דקות", options: [], icon: UNNotificationActionIcon(systemImageName: "clock"))
         let skip = UNNotificationAction(identifier: "SKIP", title: "דילגתי", options: [.destructive], icon: UNNotificationActionIcon(systemImageName: "xmark"))
+        let took = UNNotificationAction(identifier: "TAKE", title: "לקחתי", options: [], icon: UNNotificationActionIcon(systemImageName: "checkmark"))
         UNUserNotificationCenter.current().setNotificationCategories([
-            UNNotificationCategory(identifier: mealCategory, actions: [eaten, snooze, skip], intentIdentifiers: [])
+            UNNotificationCategory(identifier: mealCategory, actions: [eaten, snooze, skip], intentIdentifiers: []),
+            UNNotificationCategory(identifier: suppCategory, actions: [took, snooze], intentIdentifiers: []),
         ])
     }
 
-    /// Rebuilds every scheduled notification from the current data.
+    nonisolated(unsafe) private static var chain: Task<Void, Never>?
+
+    /// Rebuilds every scheduled notification from the current data. Runs one at a time:
+    /// two overlapping rebuilds would remove each other's requests.
     static func reschedule(_ s: Snapshot) async {
+        let previous = chain
+        let t = Task { await previous?.value; await rebuild(s) }
+        chain = t
+        await t.value
+    }
+
+    private static func rebuild(_ s: Snapshot) async {
         let center = UNUserNotificationCenter.current()
         guard await isAuthorized(), let profile = s.profile else { return }
         let prefs = profile.reminder_prefs
@@ -97,6 +111,22 @@ enum Notifications {
                 if d > now { items.append(Item(date: d, id: "plan-\(day)-rest", title: "מתכוננים לשינה", body: "חצי שעה לפני שעת השקט.")) }
             }
         }
+        // Supplements: one reminder per dose not yet taken, ignoring quiet hours (the user chose the time).
+        let supps = SupplementStore.list
+        for offset in 0..<3 {
+            let day = Clock.addDays(Clock.today(), offset)
+            for sp in supps where sp.remind {
+                let taken = Int(s.daily_habits.first { $0.date == day && $0.habit == sp.habitKey }?.value ?? 0)
+                for (i, t) in sp.times.sorted().enumerated() where i >= taken {
+                    let d = Clock.at(day, t)
+                    if d > now {
+                        items.append(Item(date: d, id: "plan-\(day)-supp-\(sp.id)-\(t)", title: "זמן ל\(sp.name)",
+                                          body: sp.dose + (sp.times.count > 1 ? " · מנה \(i + 1) מתוך \(sp.times.count)" : ""),
+                                          suppId: sp.id, day: day))
+                    }
+                }
+            }
+        }
         for r in s.reminders where r.enabled {
             for offset in 0..<3 {
                 let day = Clock.addDays(Clock.today(), offset)
@@ -111,7 +141,11 @@ enum Notifications {
             c.title = it.title
             c.body = it.body
             c.sound = .default
-            if let mealId = it.mealId, let day = it.day {
+            if let suppId = it.suppId, let day = it.day {
+                c.categoryIdentifier = suppCategory
+                c.userInfo = ["supp_id": suppId, "date": day]
+                c.interruptionLevel = .timeSensitive
+            } else if let mealId = it.mealId, let day = it.day {
                 c.categoryIdentifier = mealCategory
                 c.userInfo = ["meal_id": mealId, "date": day]
                 c.interruptionLevel = .timeSensitive
@@ -134,6 +168,17 @@ final class NotificationHandler: NSObject, UNUserNotificationCenterDelegate {
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         let info = response.notification.request.content.userInfo
+        if let suppId = info["supp_id"] as? String {
+            switch response.actionIdentifier {
+            case "TAKE": WidgetActionQueue.add("supp_taken", id: suppId)
+            case "SNOOZE":
+                Notifications.snooze(title: response.notification.request.content.title, minutes: 15, userInfo: info)
+                return
+            default: PendingRoute.set("supplements")
+            }
+            await MainActor.run { NotificationCenter.default.post(name: Self.applyNow, object: nil) }
+            return
+        }
         guard let mealId = info["meal_id"] as? String else { return }
         switch response.actionIdentifier {
         case "EAT": WidgetActionQueue.add("meal_eaten", id: mealId)
