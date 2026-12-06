@@ -76,6 +76,8 @@ enum PlanBuilder {
         var days = 3
         var place: Place = .gym
         var time = "18:00"
+        /// Week of the plan, from 1. Later weeks are harder, with a lighter week now and then.
+        var week = 1
     }
 
     /// The focus of each workout for a number of workouts a week.
@@ -119,7 +121,7 @@ enum PlanBuilder {
                 let start = used[g, default: 0]
                 let pick = (0..<min(count, pool.count)).map { pool[(start + $0) % pool.count] }
                 used[g] = start + count
-                exercises += pick.map { draft($0, group: g, level: o.level) }
+                exercises += pick.map { progressStrength(draft($0, group: g, level: o.level), group: g, week: o.week) }
             }
             return DraftDay(name: title(groups), weekday: i < wds.count ? wds[i] : nil, time: o.time, is_rest: false,
                             muscle_groups: groups.map(\.rawValue), exercises: exercises)
@@ -225,7 +227,7 @@ enum PlanBuilder {
         let wds = weekdays(o.days)
         let ids = ["אופני כושר": "bike", "מכונת חתירה": "rower", "הליכה בשיפוע": "treadmill_walk"]
         return (0..<o.days).map { i in
-            let s = list[i % list.count]
+            let s = progressCardio(list[i % list.count], index: i % list.count, o)
             let exercises = s.parts.map { p in
                 DraftExercise(name: p.0, exercise_id: ids[p.0], sets: p.1, reps: p.2, weight_kg: nil, rest_sec: p.3)
             }
@@ -233,4 +235,97 @@ enum PlanBuilder {
                             muscle_groups: ["cardio"], exercises: exercises, minutes: s.minutes)
         }
     }
+
+    // MARK: Weekly progression
+
+    /// Where a week sits in the 4-week wave: build, build, peak, lighter.
+    static func isLightWeek(_ week: Int) -> Bool { week > 1 && week % 4 == 0 }
+
+    /// What changes this week, in a sentence (shown when a new week starts).
+    static func weekNote(_ o: Options) -> String {
+        if isLightWeek(o.week) { return "שבוע קל יותר, כדי שהגוף יתאושש ויתחזק." }
+        switch o.kind {
+        case .strength: return o.week >= 3 ? "נוסף סט לתרגילים המרכזיים." : "אותו נפח, נסה להוסיף משקל קטן."
+        case .running where o.level == .beginner: return "קטעי הריצה מתארכים: \(c25k(o.week).run)."
+        case .running, .cardio: return "הקטעים מתארכים מעט ונוספות חזרות."
+        }
+    }
+
+    private static func progressStrength(_ e: DraftExercise, group: Group, week: Int) -> DraftExercise {
+        var e = e
+        guard group != .abs else { return e }
+        if isLightWeek(week) { e.sets = max(2, e.sets - 1) }
+        else if (week - 1) % 4 >= 2 { e.sets = min(5, e.sets + 1) }   // weeks 3 and 7 of each wave: one more set
+        return e
+    }
+
+    /// Couch to 5K: (repeats, run length, recovery seconds) for a week.
+    private static func c25k(_ week: Int) -> (reps: Int, run: String, rest: Int) {
+        let table: [(Int, String, Int)] = [(8, "1 דק׳", 90), (6, "90 שנ׳", 120), (5, "3 דק׳", 90), (4, "5 דק׳", 120),
+                                           (3, "8 דק׳", 120), (2, "12 דק׳", 120), (1, "25 דק׳", 0), (1, "30 דק׳", 0)]
+        return table[min(max(week, 1), table.count) - 1]
+    }
+
+    private static func progressCardio(_ s: Session, index: Int, _ o: Options) -> Session {
+        var s = s
+        let w = o.week
+        if o.kind == .running && o.level == .beginner {
+            guard index < 2 else {
+                // The third session turns from walking into easy running halfway through the programme.
+                if w >= 5 { s.name = "ריצה קלה רציפה"; s.parts = [("ריצה קלה", 1, "\(min(30, 10 + (w - 5) * 5)) דק׳", 0)]; s.minutes = min(30, 10 + (w - 5) * 5) + 5 }
+                return s
+            }
+            let c = c25k(w)
+            s.parts = s.parts.map { p in p.0 == "ריצה קלה" ? (c.reps > 1 ? "ריצה קלה" : "ריצה רציפה", c.reps, c.run, c.rest) : p }
+            s.minutes = 10 + c.reps * ((Segment.seconds(c.run) ?? 60) + c.rest) / 60
+            return s
+        }
+        // Others: long pieces grow about 5% a week (up to +50%), intervals gain a repeat every two weeks.
+        let light = isLightWeek(w)
+        let grow = light ? 0.85 : min(1.5, 1 + 0.05 * Double(w - 1 - (w - 1) / 4))
+        let extra = light ? -1 : min(3, (w - 1) / 2)
+        var minutes = 0
+        s.parts = s.parts.map { p in
+            var p = p
+            if p.1 > 1 { p.1 = max(2, p.1 + extra) }
+            else if let sec = Segment.seconds(p.2), sec >= 600, !p.0.hasPrefix("שחרור"), !p.0.hasPrefix("חימום") {
+                let m = Int((Double(sec / 60) * grow / 5).rounded()) * 5
+                p.2 = "\(max(5, m)) דק׳"
+            }
+            minutes += p.1 * ((Segment.seconds(p.2) ?? 120) + p.3) / 60
+            return p
+        }
+        s.minutes = max(s.minutes / 2, minutes)
+        return s
+    }
+
+    // MARK: Remembering how a plan was built
+
+    /// Stored in the plan's source_text so later weeks can be rebuilt from the same choices.
+    static func encode(_ o: Options, focus: [[Group]], start: ISODate) -> String {
+        let f = focus.map { $0.map(\.rawValue).joined(separator: ",") }.joined(separator: ";")
+        return ["builder:v1", o.kind.rawValue, o.level.rawValue, "\(o.days)", o.place.rawValue, o.time, f, start].joined(separator: "|")
+    }
+
+    static func decode(_ text: String?) -> (Options, [[Group]], ISODate)? {
+        guard let parts = text?.components(separatedBy: "|"), parts.count == 8, parts[0] == "builder:v1",
+              let kind = Kind(rawValue: parts[1]), let level = Level(rawValue: parts[2]), let days = Int(parts[3]),
+              let place = Place(rawValue: parts[4]) else { return nil }
+        let focus = parts[6].components(separatedBy: ";").map { $0.components(separatedBy: ",").compactMap(Group.init(rawValue:)) }
+        return (Options(kind: kind, level: level, days: days, place: place, time: parts[5]), focus, parts[7])
+    }
+
+    static func week(since start: ISODate, today: ISODate = Clock.today()) -> Int { max(1, Clock.daysBetween(start, today) / 7 + 1) }
+
+    #if DEBUG
+    static func dump() {
+        for kind in Kind.allCases { for level in Level.allCases {
+            for week in [1, 2, 3, 4, 5, 8, 12] {
+                let o = Options(kind: kind, level: level, days: 3, place: .gym, time: "18:00", week: week)
+                let line = build(o).map { d in d.name + "[" + d.exercises.map { "\($0.name) \($0.sets)×\($0.reps)/\($0.rest_sec)" }.joined(separator: ", ") + "]" + (d.minutes.map { " \($0)m" } ?? "") }
+                NSLog("PBDUMP \(kind.rawValue) \(level.rawValue) w\(week): " + line.joined(separator: " | "))
+            }
+        } }
+    }
+    #endif
 }

@@ -7,6 +7,7 @@ struct PlanBuilderView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var o = PlanBuilder.Options()
     @State private var focus = PlanBuilder.split(3)
+    @State private var progressive = true
     @State private var time = Calendar.current.date(bySettingHour: 18, minute: 0, second: 0, of: Date()) ?? Date()
 
     private var drafts: [DraftDay] { PlanBuilder.build(o, focus: focus) }
@@ -65,7 +66,19 @@ struct PlanBuilderView: View {
                             .padding(.top, 4)
                             .onChange(of: time) { _, t in o.time = Clock.hhmm(from: t) }
                     }
-                    section("התוכנית שלך") {
+                    Toggle(isOn: $progressive) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("התקדמות אוטומטית כל שבוע").font(.system(size: 16, weight: .semibold))
+                            Text(o.kind == .running && o.level == .beginner
+                                 ? "8 שבועות מריצה של דקה ועד 30 דקות ברצף."
+                                 : "הקטעים והסטים גדלים בהדרגה, עם שבוע קל בכל חודש.")
+                                .font(.system(size: 13)).foregroundStyle(Theme.fg2)
+                        }
+                    }
+                    .tint(Theme.lime)
+                    .padding(14)
+                    .background(Theme.s1, in: RoundedRectangle(cornerRadius: Theme.rControl, style: .continuous))
+                    section("התוכנית שלך" + (progressive ? " · שבוע 1" : "")) {
                         Color.clear.frame(height: 0).id("preview")
                         if o.kind == .strength {
                             Text("לחיצה על קבוצת שריר מוסיפה או מורידה אותה מהאימון.").font(.system(size: 13)).foregroundStyle(Theme.fg3)
@@ -96,7 +109,8 @@ struct PlanBuilderView: View {
                 Button {
                     Haptics.success()
                     let name = "\(o.kind.title) \(o.level.title) · \(o.days) בשבוע"
-                    app.createWorkoutPlan(name: name, drafts: drafts)
+                    app.createWorkoutPlan(name: name, drafts: drafts,
+                                          sourceText: progressive ? PlanBuilder.encode(o, focus: focus, start: Clock.today()) : nil)
                     app.show(.success, "התוכנית נשמרה והופעלה.")
                     dismiss()
                 } label: { Label("שמירה והפעלה", systemImage: "checkmark") }

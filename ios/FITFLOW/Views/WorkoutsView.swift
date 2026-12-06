@@ -106,7 +106,8 @@ struct WorkoutsView: View {
 
     private func planHeader(_ plan: WorkoutPlan) -> some View {
         let plans = app.data.workout_plans.filter { !$0.is_template }
-        return SectionTitle(plan.name, trailing: AnyView(Menu {
+        let week = PlanBuilder.decode(plan.source_text).map { PlanBuilder.week(since: $0.2) }
+        return SectionTitle(plan.name + (week.map { " · שבוע \($0)" } ?? ""), trailing: AnyView(Menu {
             ForEach(plans) { p in Button(p.name + (p.is_active ? " ✓" : "")) { app.setActiveWorkoutPlan(p.id) } }
             Divider()
             Button("מחיקת התוכנית", role: .destructive) { app.deleteWorkoutPlan(plan.id) }

@@ -56,6 +56,7 @@ final class AppStore {
             #if DEBUG
             DemoData.seedIfNeeded(self)
             #endif
+            applyPlanProgression()
             scheduleAfterChange()
         } catch {
             if case BackendError.http(let code, _) = error, code == 401 || code == 403 {

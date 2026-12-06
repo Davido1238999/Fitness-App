@@ -12,6 +12,9 @@ struct FitflowApp: App {
         UNUserNotificationCenter.current().delegate = NotificationHandler.shared
         Notifications.registerCategories()
         WatchBridge.shared.start()
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-progressionDump") { PlanBuilder.dump() }
+        #endif
     }
 
     /// Debug builds only: `-paywallPreview` / `-mealPhotoPreview` open straight onto that screen, for screenshots.
