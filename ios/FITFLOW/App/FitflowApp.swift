@@ -14,6 +14,7 @@ struct FitflowApp: App {
         WatchBridge.shared.start()
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-progressionDump") { PlanBuilder.dump() }
+        if ProcessInfo.processInfo.arguments.contains("-smokeSample") { SmokeStore.state = .sample }
         #endif
     }
 
@@ -26,6 +27,7 @@ struct FitflowApp: App {
         else if ProcessInfo.processInfo.arguments.contains("-coachIntroPreview") { CoachView() }
         else if ProcessInfo.processInfo.arguments.contains("-livePreview") { LivePreview() }
         else if ProcessInfo.processInfo.arguments.contains("-planBuilderPreview") { PlanBuilderView() }
+        else if ProcessInfo.processInfo.arguments.contains("-smokePreview") { NavigationStack { SmokingView() } }
         else if ProcessInfo.processInfo.arguments.contains("-mealRemindersPreview") { RemindersPreview() }
         else if ProcessInfo.processInfo.arguments.contains("-widgetPreview") { WidgetGallery() }
         else if ProcessInfo.processInfo.arguments.contains("-healthPreview") { NavigationStack { HealthDashboard(preview: .sample) } }
@@ -43,7 +45,7 @@ struct FitflowApp: App {
                 .environment(\.locale, Locale(identifier: "he_IL"))
                 .preferredColorScheme(.dark)
                 .tint(Theme.lime)
-                .task { await app.start() }
+                .task { AppToast.store = app; await app.start() }
                 .task { await Subscriptions.shared.start() }
                 .onReceive(NotificationCenter.default.publisher(for: NotificationHandler.applyNow)) { _ in
                     if app.phase == .ready { app.applyWidgetActions() }

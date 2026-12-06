@@ -53,7 +53,7 @@ struct WidgetSummary: Codable, Equatable {
     }
 
     /// Every widget that shows this summary, reloaded together after a change.
-    static let allKinds = [kind, "FITFLOWWater", "FITFLOWMeal", "FITFLOWWorkout", "FITFLOWCoach"]
+    static let allKinds = [kind, "FITFLOWWater", "FITFLOWMeal", "FITFLOWWorkout", "FITFLOWCoach", "FITFLOWSmoke"]
 
     static let appGroup = "group.com.davidfit.fitflow"
     static let kind = "FITFLOWToday"

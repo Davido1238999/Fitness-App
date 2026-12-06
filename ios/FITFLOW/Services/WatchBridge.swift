@@ -48,6 +48,7 @@ final class WatchBridge: NSObject, WCSessionDelegate {
         switch kind {
         case "water": WaterQueue.add(max(50, min(m["ml"] as? Int ?? 250, 2000)), at: at)
         case "meal_eaten", "meal_skipped", "set_done", "workout_finish": WidgetActionQueue.add(kind, id: id, at: at)
+        case "smoke": SmokeStore.log(at: at)
         case "watch_workout":
             // The watch saved this workout to Apple Health with heart rate; the iPhone does not save it again.
             UserDefaults.standard.set(true, forKey: "fitflow.watchWorkout.\(m["date"] as? String ?? WatchDay.dayKey())")
@@ -69,5 +70,11 @@ extension WatchDay {
                   workoutName: s.workoutName, restDay: s.restDay, workoutDone: s.workoutDone,
                   rows: (s.workoutRows ?? []).map { Row(id: $0.id, name: $0.name, sets: $0.sets, reps: $0.reps, weight: $0.weight, rest: $0.rest, done: $0.done) },
                   coachTip: s.coachTip)
+        let smoke = SmokeStore.state
+        if smoke.enabled {
+            smokeToday = smoke.count()
+            smokeLimit = smoke.limit()
+            smokeLast = smoke.last
+        }
     }
 }

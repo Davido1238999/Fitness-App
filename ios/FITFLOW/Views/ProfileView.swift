@@ -47,6 +47,9 @@ struct ProfileView: View {
                         NavigationLink { MealRemindersView() } label: {
                             Label("תזכורות ארוחות ושעות", systemImage: "fork.knife.circle")
                         }
+                        NavigationLink { SmokingView() } label: {
+                            Label("מעקב עישון ותוכנית הפסקה", systemImage: "smoke")
+                        }
                         Picker("שקילה ביום", selection: Binding(get: { p.reminder_prefs.weigh_in_weekday }, set: { v in app.updateProfile { $0.reminder_prefs.weigh_in_weekday = v } })) {
                             ForEach(0..<7, id: \.self) { Text(Clock.weekdaysHe[$0]).tag($0) }
                         }

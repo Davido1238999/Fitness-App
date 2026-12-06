@@ -11,6 +11,15 @@ struct WidgetGallery: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
+                if ProcessInfo.processInfo.arguments.contains("-widgetSmoke") {
+                    Text("עישון").font(.system(size: 28, weight: .bold))
+                    HStack(spacing: 20) {
+                        tile(SmokeSmallView(s: .sample), w: 170, h: 170)
+                        SmokeCircularView(s: .sample).frame(width: 72, height: 72)
+                            .padding(8).background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 18))
+                    }
+                    tile(SmokeMediumView(s: .sample), w: 364, h: 170)
+                }
                 if !ProcessInfo.processInfo.arguments.contains("-widgetHealth") {
                 Text("ווידג'טים").font(.system(size: 28, weight: .bold))
                 HStack(spacing: 20) {

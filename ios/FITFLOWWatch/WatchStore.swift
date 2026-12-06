@@ -44,6 +44,15 @@ final class WatchStore {
 
     // MARK: Actions
 
+    func smoke() {
+        update { d in
+            d.smokeToday = (d.smokeToday ?? 0) + 1
+            d.smokeLast = Date()
+        }
+        relay.send(WatchMessage.make("smoke"))
+        WKInterfaceDevice.current().play(.click)
+    }
+
     func addWater(_ ml: Int) {
         update { $0.waterMl += ml }
         relay.send(WatchMessage.make("water", ml: ml))

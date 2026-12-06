@@ -31,6 +31,7 @@ struct HomeView: View {
                         }
                     }
                     DailyRings(date: date)
+                    if date == Clock.today() { SmokeHomeCard() }
                     NutritionSummary(date: date)
                     if date == Clock.today() && CoachStore.shared.checkinDue { CoachTeaser(onTap: openCoach) }
                     if !resched.proposals.isEmpty || resched.note != nil {

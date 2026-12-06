@@ -205,3 +205,33 @@ struct CoachPage: View {
         }
     }
 }
+
+// MARK: - Smoking
+
+struct SmokePage: View {
+    var day: WatchDay
+    @State private var confirm = false
+    private var store: WatchStore { .shared }
+
+    var body: some View {
+        let count = day.smokeToday ?? 0
+        let limit = day.smokeLimit ?? 0
+        let over = count > limit
+        VStack(spacing: 8) {
+            Text("עישון היום").font(.system(size: 13)).foregroundStyle(.secondary)
+            Text(ltr("\(count)/\(limit)")).font(.system(size: 34, weight: .bold, design: .rounded).monospacedDigit())
+                .foregroundStyle(over ? WT.danger : WT.lime)
+            if let last = day.smokeLast {
+                (Text("בלי סיגריה ") + Text(last, style: .relative)).font(.system(size: 12)).foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            Button {
+                store.smoke()
+            } label: {
+                Label("סימון סיגריה", systemImage: "plus")
+            }
+            .tint(over ? WT.danger : .gray)
+        }
+        .padding(.horizontal, 6)
+    }
+}

@@ -18,6 +18,7 @@ enum WT {
     static let protein = Color(red: 0.490, green: 0.769, blue: 1.0)
     static let heart = Color(red: 1.0, green: 0.36, blue: 0.42)
     static let rest = Color(red: 0.957, green: 0.725, blue: 0.259)
+    static let danger = Color(red: 1.0, green: 0.365, blue: 0.365)
 }
 
 struct WatchRoot: View {
@@ -38,6 +39,7 @@ struct WatchRoot: View {
                 WorkoutPage(day: day).tag(1)
                 MealsPage(day: day).tag(2)
                 CoachPage(day: day).tag(3)
+                if day.smokeToday != nil { SmokePage(day: day).tag(4) }
             }
             .tabViewStyle(.verticalPage)
         } else {

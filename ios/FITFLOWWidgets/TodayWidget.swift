@@ -59,6 +59,7 @@ struct FITFLOWWidgetsBundle: WidgetBundle {
         StepsWeekWidget()
         HeartWidget()
         WaterWidget()
+        SmokeWidget()
         WorkoutWidget()
         MealWidget()
         CoachWidget()

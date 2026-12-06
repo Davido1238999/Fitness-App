@@ -37,6 +37,10 @@ struct WatchDay: Codable, Equatable {
     var workoutDone: Bool
     var rows: [Row]
     var coachTip: String?
+    /// Smoking tracker, when turned on.
+    var smokeToday: Int? = nil
+    var smokeLimit: Int? = nil
+    var smokeLast: Date? = nil
 
     static let contextKey = "day"
 
@@ -57,7 +61,7 @@ struct WatchDay: Codable, Equatable {
 
 /// Messages from the watch to the iPhone. The iPhone applies them like widget taps.
 enum WatchMessage {
-    /// kind: water | meal_eaten | meal_skipped | set_done | workout_finish | watch_workout
+    /// kind: water | meal_eaten | meal_skipped | set_done | workout_finish | watch_workout | smoke
     static func make(_ kind: String, id: String = "", ml: Int = 0) -> [String: Any] {
         ["kind": kind, "id": id, "ml": ml, "at": Date().timeIntervalSince1970, "date": WatchDay.dayKey()]
     }
@@ -75,6 +79,7 @@ extension WatchDay {
         rows: [Row(id: "r1", name: "לחיצת חזה במוט", sets: 4, reps: "6-8", weight: 62.5, rest: 120, done: 4),
                Row(id: "r2", name: "חתירה במוט", sets: 4, reps: "8-10", weight: 55, rest: 90, done: 2),
                Row(id: "r3", name: "לחיצת כתפיים", sets: 3, reps: "10", weight: 18, rest: 90, done: 0)],
-        coachTip: "החלבון הוא החוליה החלשה השבוע: 118 גרם ביום מול יעד של 150. חטיף חלבון אחרי האימון יסגור את הפער.")
+        coachTip: "החלבון הוא החוליה החלשה השבוע: 118 גרם ביום מול יעד של 150. חטיף חלבון אחרי האימון יסגור את הפער.",
+        smokeToday: 4, smokeLimit: 10, smokeLast: Date().addingTimeInterval(-5400))
 }
 #endif
