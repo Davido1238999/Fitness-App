@@ -1,6 +1,13 @@
 // Checks the invariants every exercise animation must hold on every frame.
 // Run: node scripts/validate-rigs.ts
-import { RIGS, L, dist, jointAngle, type Frame, type Pt } from "../src/lib/exercises/rigs.ts";
+import { createJiti } from "jiti";
+import type { Frame, Pt } from "../src/lib/exercises/rigs.ts";
+
+// rigs.ts pulls in the group files under src/lib/exercises/rigs/ through
+// extensionless imports (as the bundler expects), which plain node cannot
+// resolve, so the module is loaded through jiti like export-ios-data.mjs does.
+const jiti = createJiti(import.meta.url);
+const { RIGS, L, dist, jointAngle } = (await jiti.import("../src/lib/exercises/rigs.ts")) as typeof import("../src/lib/exercises/rigs.ts");
 
 const SEGMENTS: [string, string, number][] = [
   ["ankle", "knee", L.shank], ["knee", "hip", L.thigh], ["hip", "shoulder", L.trunk],
@@ -9,6 +16,9 @@ const SEGMENTS: [string, string, number][] = [
 ];
 const MID = 92 + 7;
 let failures = 0;
+// Joints drawn past the view edge. Reported as warnings: a few older rigs (pull-up,
+// overhead press, calf raise) still reach past the edge at the top or bottom of the move.
+const outside = new Set<string>();
 const fail = (rig: string, msg: string) => { failures++; console.log(`✗ ${rig}: ${msg}`); };
 const cross = (o: Pt, a: Pt, b: Pt) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
 
@@ -38,6 +48,11 @@ for (const [key, rig] of Object.entries(RIGS)) {
       if (!j[a] || !j[k] || !j[h]) continue;
       { const c = cross(j[a], j[h], j[k]); if (c < -2) fail(key, `${k} bends backward (${c.toFixed(1)}) at ${JSON.stringify(j[k])}`); }
     }
+    // Every joint stays inside the 200 × 190 view (head drawn with its radius).
+    for (const [name, pt] of Object.entries(j)) {
+      const r = name === "head" ? 8.5 : 2.5;
+      if (pt.x - r < 0 || pt.x + r > 200 || pt.y - r < 0 || pt.y + r > 190) outside.add(`${key}: ${name}`);
+    }
     if (["back_squat", "goblet_squat", "deadlift", "rdl"].includes(key) && rig.bar) {
       const bar = rig.bar(f);
       const loadX = key === "goblet_squat" ? bar.x - 16 + 16 : bar.x; // goblet load sits ahead of the shoulder by design
@@ -46,5 +61,6 @@ for (const [key, rig] of Object.entries(RIGS)) {
   }
   if (failures === before) console.log(`✓ ${key}`);
 }
+if (outside.size) console.log(`\n⚠ outside the 200 × 190 view: ${[...outside].join(", ")}`);
 console.log(failures ? `\n${failures} problems` : "\nAll rigs hold their invariants.");
 process.exit(failures ? 1 : 0);

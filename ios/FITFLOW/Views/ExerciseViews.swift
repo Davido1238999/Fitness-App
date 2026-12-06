@@ -95,7 +95,7 @@ struct ExerciseDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if let key = exercise.rig, let rig = Library.shared.rigs[key] {
-                    ExerciseAnimationView(rig: rig)
+                    ExerciseAnimationView(rig: rig, category: exercise.category)
                 }
                 HStack(spacing: 6) {
                     tag(Labels.category[exercise.category] ?? exercise.category)
@@ -161,7 +161,15 @@ struct ExerciseDetailView: View {
 
 /// Side-view schematic, interpolated from the frames sampled out of the website's rig code.
 struct ExerciseAnimationView: View {
+    /// full: the library page with all toggles; inline: the figure with its phase label
+    /// and a pause button; thumbnail: just the moving figure, for small tiles.
+    enum Style { case full, inline, thumbnail }
     var rig: Rig
+    var style: Style = .full
+    /// The exercise category: stretches and cardio get neutral phase labels.
+    var category: String?
+    /// Thumbnail only: draw a still mid-movement pose instead of looping.
+    var paused = false
     @State private var playing = true
     @State private var slow = false
     @State private var mirror = false
@@ -175,20 +183,91 @@ struct ExerciseAnimationView: View {
 
     private let period = 3.6
 
+    init(rig: Rig, style: Style = .full, category: String? = nil, paused: Bool = false) {
+        self.rig = rig
+        self.style = style
+        self.category = category
+        self.paused = paused
+    }
+
+    /// Strength phases name the muscle action; stretches and cardio use plain words.
+    private var phaseKind: LoopPhase.Kind {
+        switch category {
+        case "mobility": .stretch
+        case "cardio": .cardio
+        default: .strength
+        }
+    }
+
+    /// Phase label in a band above the figure, so it never covers the head.
+    private func phaseBand(_ lp: LoopPhase) -> some View {
+        let strong = lp.concentric && !rig.is_static && phaseKind == .strength
+        return Text(lp.label(rig, kind: phaseKind))
+            .font(.system(size: 11)).padding(.horizontal, 8).padding(.vertical, 3)
+            .foregroundStyle(strong ? Theme.limeInk : Theme.fg2)
+            .background(strong ? Theme.lime : Color.black.opacity(0.6), in: Capsule())
+            .lineLimit(1).minimumScaleFactor(0.8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 10).padding(.top, 10)
+    }
+
+    private var background: some ShapeStyle {
+        RadialGradient(colors: [Color(hex: 0x1c1e22), Color(hex: 0x0b0b0c)], center: UnitPoint(x: 0.5, y: 0.3), startRadius: 0, endRadius: 260)
+    }
+
     var body: some View {
+        switch style {
+        case .thumbnail: thumbnail
+        case .inline: stage
+        case .full: fullView
+        }
+    }
+
+    /// A small looping figure; drawn at a lower frame rate since several can be on screen.
+    private var thumbnail: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 24, paused: reduceMotion || paused)) { ctx in
+            let lp = LoopPhase(t: reduceMotion || paused ? 0.5 : current(ctx.date), rig: rig)
+            Canvas { g, size in draw(g, size: size, p: rig.is_static ? 0 : lp.p, goingToTurn: lp.phase == .toTurn, showArrow: false) }
+                .environment(\.layoutDirection, .leftToRight)
+                .scaleEffect(1.1)
+        }
+        .background(background)
+        .accessibilityHidden(true)
+    }
+
+    /// The figure with its phase label and a play / pause button.
+    private var stage: some View {
+        ZStack(alignment: .top) {
+            TimelineView(.animation(paused: !playing)) { ctx in
+                let lp = LoopPhase(t: playing ? current(ctx.date) : t, rig: rig)
+                VStack(spacing: 0) {
+                    phaseBand(lp)
+                    Canvas { g, size in draw(g, size: size, p: rig.is_static ? 0 : lp.p, goingToTurn: lp.phase == .toTurn, showArrow: lp.phase == .toTurn || lp.phase == .back) }
+                        .environment(\.layoutDirection, .leftToRight)
+                        .aspectRatio(200.0 / 190.0, contentMode: .fit)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+        }
+        .background(background, in: RoundedRectangle(cornerRadius: Theme.rCard, style: .continuous))
+        .overlay(alignment: .bottomLeading) {
+            Button { togglePlay() } label: { Image(systemName: playing ? "pause.fill" : "play.fill").frame(width: 36, height: 36).background(.black.opacity(0.7), in: Circle()) }
+                .accessibilityLabel(playing ? "השהיה" : "הפעלה")
+                .padding(8)
+        }
+        .onAppear { if reduceMotion { playing = false } }
+    }
+
+    private var fullView: some View {
         VStack(alignment: .leading, spacing: 8) {
             ZStack(alignment: .top) {
                 TimelineView(.animation(paused: !playing)) { ctx in
                     let lp = LoopPhase(t: playing ? current(ctx.date) : t, rig: rig)
-                    ZStack(alignment: .topLeading) {
+                    VStack(spacing: 0) {
+                        phaseBand(lp)
                         Canvas { g, size in draw(g, size: size, p: rig.is_static ? 0 : lp.p, goingToTurn: lp.phase == .toTurn, showArrow: lp.phase == .toTurn || lp.phase == .back) }
                             .environment(\.layoutDirection, .leftToRight)
                             .aspectRatio(200.0 / 190.0, contentMode: .fit)
-                        Text(lp.label(rig))
-                            .font(.system(size: 11)).padding(.horizontal, 8).padding(.vertical, 3)
-                            .foregroundStyle(lp.concentric && !rig.is_static ? Theme.limeInk : Theme.fg2)
-                            .background(lp.concentric && !rig.is_static ? Theme.lime : Color.black.opacity(0.6), in: Capsule())
-                            .padding(10)
                     }
                 }
             }
@@ -289,6 +368,13 @@ struct ExerciseAnimationView: View {
             case "cable": line(a, b, Theme.fg3, 1.2)
             case "step": g.fill(Path(CGRect(x: a.x - 18, y: a.y, width: 36, height: max(0, 178 - a.y))), with: .color(Theme.s3))
             case "mat": if let b { line(CGPoint(x: a.x, y: a.y + 1), CGPoint(x: b.x, y: b.y + 1), Theme.s3, 3) }
+            case "pad":   // mat seen from above
+                if let b {
+                    let r = CGRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(b.x - a.x), height: abs(b.y - a.y))
+                    g.fill(Path(roundedRect: r, cornerRadius: 10), with: .color(Theme.s2.opacity(0.7)))
+                }
+            case "limb": line(a, b, Theme.fg3, 5)   // far support arm, behind the figure
+            case "post": line(a, b, Theme.s3, 3)
             default: break
             }
         }
@@ -332,7 +418,7 @@ struct ExerciseAnimationView: View {
         }
 
         // Joint angles
-        if angles {
+        if angles && style != .thumbnail {
             for a in rig.angles {
                 guard let at = j[a.at], let from = j[a.from], let to = j[a.to] else { continue }
                 let a1 = atan2(from.y - at.y, from.x - at.x)
@@ -346,7 +432,12 @@ struct ExerciseAnimationView: View {
                 let lp = CGPoint(x: at.x + 20 * cos(mid), y: at.y + 20 * sin(mid))
                 var tg = g
                 if mirror { tg.translateBy(x: 2 * lp.x, y: 0); tg.scaleBy(x: -1, y: 1) }
-                tg.draw(Text("\(Int(abs(d) * 180 / .pi))°").font(.system(size: 7)).foregroundStyle(Theme.carbs), at: lp)
+                // A dark chip behind the number keeps it readable where it sits on a limb.
+                let label = tg.resolve(Text("\(Int(abs(d) * 180 / .pi))°").font(.system(size: 7, weight: .semibold)).foregroundStyle(Theme.carbs))
+                let sz = label.measure(in: CGSize(width: 40, height: 20))
+                tg.fill(Path(roundedRect: CGRect(x: lp.x - sz.width / 2 - 2, y: lp.y - sz.height / 2 - 0.5, width: sz.width + 4, height: sz.height + 1), cornerRadius: 3),
+                        with: .color(Color.black.opacity(0.7)))
+                tg.draw(label, at: lp)
             }
         }
     }
@@ -369,8 +460,21 @@ struct LoopPhase {
         concentric = (phase == .toTurn && rig.concentric_first) || (phase == .back && !rig.concentric_first)
     }
 
-    func label(_ rig: Rig) -> String {
+    enum Kind { case strength, stretch, cardio }
+
+    func label(_ rig: Rig, kind: Kind = .strength) -> String {
         if rig.is_static { return "החזקה סטטית" }
+        switch kind {
+        case .stretch:
+            switch phase {
+            case .start: return "מנח התחלה"
+            case .toTurn: return "כניסה למתיחה"
+            case .turn: return "החזקה במתיחה"
+            case .back: return "חזרה למנח ההתחלה"
+            }
+        case .cardio: return "תנועה רציפה בקצב קבוע"
+        case .strength: break
+        }
         switch phase {
         case .start: return "מנח התחלה"
         case .turn: return "נקודת היפוך"

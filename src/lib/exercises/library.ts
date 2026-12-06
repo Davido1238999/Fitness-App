@@ -32,7 +32,7 @@ export const LIBRARY: Exercise[] = [
   ex({
     id: "incline_db_press", name_he: "לחיצת חזה עליון במשקולות", name_en: "Incline Dumbbell Press", category: "chest",
     primary: ["chest"], secondary: ["shoulders", "triceps"], equipment: ["dumbbell", "bench"],
-    difficulty: "beginner", movement: "push", rig: null, stresses: ["shoulder"],
+    difficulty: "beginner", movement: "push", rig: "incline_db_press", stresses: ["shoulder"],
     instructions: [
       "כוונן ספסל לשיפוע של כ-30°.",
       "התחל עם המשקולות מעל החזה העליון, כפות ידיים מעט פונות קדימה.",
@@ -64,7 +64,7 @@ export const LIBRARY: Exercise[] = [
   ex({
     id: "cable_fly", name_he: "פרפר בכבלים", name_en: "Cable Fly", category: "chest",
     primary: ["chest"], secondary: ["shoulders"], equipment: ["cable"],
-    difficulty: "beginner", movement: "isolation", rig: null, stresses: ["shoulder"],
+    difficulty: "beginner", movement: "isolation", rig: "cable_fly", stresses: ["shoulder"],
     instructions: [
       "עמוד במרכז בין שני כבלים בגובה הכתפיים, צעד קדימה לעמידה יציבה.",
       "מרפקים כפופים מעט וקבועים לאורך כל התנועה.",
@@ -80,7 +80,7 @@ export const LIBRARY: Exercise[] = [
   ex({
     id: "dips", name_he: "מקבילים", name_en: "Dips", category: "chest",
     primary: ["chest", "triceps"], secondary: ["shoulders"], equipment: ["dip_bars"],
-    difficulty: "intermediate", movement: "push", rig: null, stresses: ["shoulder", "elbow"],
+    difficulty: "intermediate", movement: "push", rig: "dips", stresses: ["shoulder", "elbow"],
     instructions: [
       "תמוך את הגוף על המקבילים בידיים ישרות.",
       "הטה את הגוף מעט קדימה (דגש חזה) או שמור עליו זקוף (דגש יד אחורית).",
@@ -114,7 +114,7 @@ export const LIBRARY: Exercise[] = [
   ex({
     id: "lat_pulldown", name_he: "פולי עליון", name_en: "Lat Pulldown", category: "back",
     primary: ["lats"], secondary: ["biceps", "back"], equipment: ["cable", "machine"],
-    difficulty: "beginner", movement: "pull", rig: null, stresses: ["shoulder"],
+    difficulty: "beginner", movement: "pull", rig: "lat_pulldown", stresses: ["shoulder"],
     instructions: [
       "שב עם הברכיים מתחת לרפידות, אחיזה רחבה מעט מהכתפיים.",
       "הטה את הגוף מעט לאחור (כ-10°–20°).",
@@ -146,7 +146,7 @@ export const LIBRARY: Exercise[] = [
   ex({
     id: "db_row", name_he: "חתירה במשקולת יד", name_en: "One-arm Dumbbell Row", category: "back",
     primary: ["lats", "back"], secondary: ["biceps"], equipment: ["dumbbell", "bench"],
-    difficulty: "beginner", movement: "pull", rig: null, stresses: [],
+    difficulty: "beginner", movement: "pull", rig: "db_row", stresses: [],
     instructions: [
       "ברך ויד אחת על הספסל, גב ישר ומקביל בערך לרצפה.",
       "משוך את המשקולת לכיוון הירך, מרפק צמוד לגוף.",
@@ -161,7 +161,7 @@ export const LIBRARY: Exercise[] = [
   ex({
     id: "seated_cable_row", name_he: "חתירה בכבל בישיבה", name_en: "Seated Cable Row", category: "back",
     primary: ["back", "lats"], secondary: ["biceps"], equipment: ["cable"],
-    difficulty: "beginner", movement: "pull", rig: null, stresses: [],
+    difficulty: "beginner", movement: "pull", rig: "seated_cable_row", stresses: [],
     instructions: [
       "שב זקוף, ברכיים מעט כפופות, ידית צמודה לבטן בידיים ישרות קדימה.",
       "משוך את הידית לבטן תוך קירוב השכמות.",
@@ -211,7 +211,7 @@ export const LIBRARY: Exercise[] = [
   ex({
     id: "db_shoulder_press", name_he: "לחיצת כתפיים במשקולות", name_en: "Seated Dumbbell Shoulder Press", category: "shoulders",
     primary: ["shoulders"], secondary: ["triceps"], equipment: ["dumbbell", "bench"],
-    difficulty: "beginner", movement: "push", rig: null, stresses: ["shoulder"],
+    difficulty: "beginner", movement: "push", rig: "db_shoulder_press", stresses: ["shoulder"],
     instructions: [
       "שב על ספסל זקוף, משקולות בגובה הכתפיים.",
       "דחוף מעלה עד יישור ידיים, משקולות מעט מתקרבות.",
@@ -226,7 +226,7 @@ export const LIBRARY: Exercise[] = [
   ex({
     id: "lateral_raise", name_he: "הרחקה לצדדים", name_en: "Dumbbell Lateral Raise", category: "shoulders",
     primary: ["shoulders"], secondary: ["traps"], equipment: ["dumbbell"],
-    difficulty: "beginner", movement: "isolation", rig: null, stresses: ["shoulder"],
+    difficulty: "beginner", movement: "isolation", rig: "lateral_raise", stresses: ["shoulder"],
     instructions: [
       "עמוד עם משקולות לצד הגוף, מרפקים מעט כפופים.",
       "הרם את הידיים לצדדים עד גובה הכתפיים.",
@@ -241,7 +241,7 @@ export const LIBRARY: Exercise[] = [
   ex({
     id: "face_pull", name_he: "פייס פול", name_en: "Face Pull", category: "shoulders",
     primary: ["shoulders", "back"], secondary: ["traps"], equipment: ["cable"],
-    difficulty: "beginner", movement: "pull", rig: null, stresses: [],
+    difficulty: "beginner", movement: "pull", rig: "face_pull", stresses: [],
     instructions: [
       "כבל בגובה הפנים עם חבל.",
       "משוך את החבל לכיוון הפנים תוך פיצול הקצוות וסיבוב הכתפיים החוצה.",
@@ -273,7 +273,7 @@ export const LIBRARY: Exercise[] = [
   ex({
     id: "hammer_curl", name_he: "כפיפת פטישים", name_en: "Hammer Curl", category: "biceps",
     primary: ["biceps", "forearms"], secondary: [], equipment: ["dumbbell"],
-    difficulty: "beginner", movement: "isolation", rig: null, stresses: [],
+    difficulty: "beginner", movement: "isolation", rig: "hammer_curl", stresses: [],
     instructions: [
       "משקולות לצד הגוף באחיזה ניטרלית (כפות ידיים פונות פנימה).",
       "כופף את המרפקים עד כפיפה מלאה, מרפקים צמודים.",
@@ -320,7 +320,7 @@ export const LIBRARY: Exercise[] = [
   ex({
     id: "overhead_triceps_ext", name_he: "פשיטת מרפקים מעל הראש", name_en: "Overhead Triceps Extension", category: "triceps",
     primary: ["triceps"], secondary: [], equipment: ["dumbbell"],
-    difficulty: "beginner", movement: "isolation", rig: null, stresses: ["elbow", "shoulder"],
+    difficulty: "beginner", movement: "isolation", rig: "overhead_triceps_ext", stresses: ["elbow", "shoulder"],
     instructions: [
       "אחוז משקולת אחת בשתי הידיים מעל הראש.",
       "הורד אותה מאחורי הראש בכפיפת מרפקים, מרפקים פונים קדימה.",
@@ -385,7 +385,7 @@ export const LIBRARY: Exercise[] = [
   ex({
     id: "leg_press", name_he: "לחיצת רגליים", name_en: "Leg Press", category: "legs",
     primary: ["quads", "glutes"], secondary: ["hamstrings", "adductors"], equipment: ["machine"],
-    difficulty: "beginner", movement: "squat", rig: null, stresses: ["knee", "lower_back"],
+    difficulty: "beginner", movement: "squat", rig: "leg_press", stresses: ["knee", "lower_back"],
     instructions: [
       "שב עם גב צמוד למשענת, רגליים ברוחב אגן על הפלטה.",
       "שחרר את הנעילה והורד את הפלטה בשליטה.",
@@ -433,7 +433,7 @@ export const LIBRARY: Exercise[] = [
   ex({
     id: "leg_curl", name_he: "כפיפת ברכיים במכונה", name_en: "Lying Leg Curl", category: "legs",
     primary: ["hamstrings"], secondary: ["calves"], equipment: ["machine"],
-    difficulty: "beginner", movement: "isolation", rig: null, stresses: ["knee"],
+    difficulty: "beginner", movement: "isolation", rig: "leg_curl", stresses: ["knee"],
     instructions: [
       "שכב על הבטן, רפידה מעל העקבים, ברכיים מעט מחוץ לקצה הספסל.",
       "כופף את הברכיים והבא את הרפידה לכיוון הישבן.",
@@ -448,7 +448,7 @@ export const LIBRARY: Exercise[] = [
   ex({
     id: "leg_extension", name_he: "פשיטת ברכיים במכונה", name_en: "Leg Extension", category: "legs",
     primary: ["quads"], secondary: [], equipment: ["machine"],
-    difficulty: "beginner", movement: "isolation", rig: null, stresses: ["knee"],
+    difficulty: "beginner", movement: "isolation", rig: "leg_extension", stresses: ["knee"],
     instructions: [
       "שב עם גב צמוד, ציר המכונה בקו הברך.",
       "יישר את הברכיים עד יישור כמעט מלא.",
@@ -511,7 +511,7 @@ export const LIBRARY: Exercise[] = [
   ex({
     id: "bulgarian_split_squat", name_he: "סקוואט בולגרי", name_en: "Bulgarian Split Squat", category: "glutes",
     primary: ["glutes", "quads"], secondary: ["adductors", "hamstrings"], equipment: ["dumbbell", "bench"],
-    difficulty: "intermediate", movement: "lunge", rig: null, stresses: ["knee"],
+    difficulty: "intermediate", movement: "lunge", rig: "bulgarian_split_squat", stresses: ["knee"],
     instructions: [
       "רגל אחורית מונחת על ספסל, רגל קדמית כצעד גדול קדימה.",
       "רד עד שהירך הקדמית קרובה למקביל.",
@@ -558,7 +558,7 @@ export const LIBRARY: Exercise[] = [
   ex({
     id: "hanging_knee_raise", name_he: "הרמות ברכיים בתלייה", name_en: "Hanging Knee Raise", category: "abs",
     primary: ["abs"], secondary: ["forearms", "obliques"], equipment: ["pullup_bar"],
-    difficulty: "intermediate", movement: "core", rig: null, stresses: ["shoulder"],
+    difficulty: "intermediate", movement: "core", rig: "hanging_knee_raise", stresses: ["shoulder"],
     instructions: [
       "תלה על מוט מתח.",
       "הרם את הברכיים לכיוון החזה תוך גלגול האגן.",
@@ -573,7 +573,7 @@ export const LIBRARY: Exercise[] = [
   ex({
     id: "dead_bug", name_he: "דד באג", name_en: "Dead Bug", category: "abs",
     primary: ["abs"], secondary: ["obliques"], equipment: ["mat"],
-    difficulty: "beginner", movement: "core", rig: null, stresses: [],
+    difficulty: "beginner", movement: "core", rig: "dead_bug", stresses: [],
     instructions: [
       "שכב על הגב, ידיים למעלה, ברכיים ב-90°.",
       "הצמד את הגב התחתון לרצפה.",
@@ -590,7 +590,7 @@ export const LIBRARY: Exercise[] = [
   ex({
     id: "treadmill_walk", name_he: "הליכה בשיפוע", name_en: "Incline Treadmill Walk", category: "cardio",
     primary: ["cardio"], secondary: ["calves", "glutes"], equipment: ["treadmill"],
-    difficulty: "beginner", movement: "cardio", rig: null, stresses: [],
+    difficulty: "beginner", movement: "cardio", rig: "treadmill_walk", stresses: [],
     instructions: ["בחר שיפוע ומהירות שמאפשרים לדבר במשפטים קצרים.", "הלך זקוף מבלי להיתלות על הידיות."],
     breathing: "נשימה קצובה.",
     mistakes: ["היתלות על הידיות"],
@@ -601,7 +601,7 @@ export const LIBRARY: Exercise[] = [
   ex({
     id: "bike", name_he: "אופני כושר", name_en: "Stationary Bike", category: "cardio",
     primary: ["cardio"], secondary: ["quads"], equipment: ["bike"],
-    difficulty: "beginner", movement: "cardio", rig: null, stresses: [],
+    difficulty: "beginner", movement: "cardio", rig: "bike", stresses: [],
     instructions: ["כוונן גובה מושב כך שהברך מעט כפופה בנקודה התחתונה.", "דווש בקצב קבוע."],
     breathing: "נשימה קצובה.",
     mistakes: ["מושב נמוך מדי"],
@@ -612,7 +612,7 @@ export const LIBRARY: Exercise[] = [
   ex({
     id: "rower", name_he: "מכונת חתירה", name_en: "Rowing Machine", category: "cardio",
     primary: ["cardio"], secondary: ["back", "quads", "glutes"], equipment: ["rower"],
-    difficulty: "beginner", movement: "cardio", rig: null, stresses: ["lower_back"],
+    difficulty: "beginner", movement: "cardio", rig: "rower", stresses: ["lower_back"],
     instructions: ["סדר התנועה: רגליים, גו, ידיים. בחזרה: ידיים, גו, רגליים."],
     breathing: "נשיפה בדחיפה.",
     mistakes: ["משיכה עם הידיים לפני דחיפת הרגליים"],
@@ -625,7 +625,7 @@ export const LIBRARY: Exercise[] = [
   ex({
     id: "hip_flexor_stretch", name_he: "מתיחת כופפי ירך", name_en: "Half-kneeling Hip Flexor Stretch", category: "mobility",
     primary: ["mobility"], secondary: ["quads"], equipment: ["mat"],
-    difficulty: "beginner", movement: "mobility", rig: null, stresses: [],
+    difficulty: "beginner", movement: "mobility", rig: "hip_flexor_stretch", stresses: [],
     instructions: ["כרע על ברך אחת, רגל שנייה קדימה.", "כווץ ישבן בצד הברך והזז את האגן מעט קדימה.", "החזק 30–45 שניות לכל צד."],
     breathing: "נשימות איטיות ועמוקות.",
     mistakes: ["קשת בגב במקום תנועת אגן"],
@@ -636,7 +636,7 @@ export const LIBRARY: Exercise[] = [
   ex({
     id: "thoracic_rotation", name_he: "סיבובי גב עליון", name_en: "Open Book Thoracic Rotation", category: "mobility",
     primary: ["mobility"], secondary: ["back"], equipment: ["mat"],
-    difficulty: "beginner", movement: "mobility", rig: null, stresses: [],
+    difficulty: "beginner", movement: "mobility", rig: "thoracic_rotation", stresses: [],
     instructions: ["שכב על הצד, ברכיים כפופות.", "פתח את היד העליונה כמו ספר ועקוב אחריה במבט.", "חזור לאט. 8–10 לכל צד."],
     breathing: "נשיפה בפתיחה.",
     mistakes: ["סיבוב מהאגן"],
@@ -647,7 +647,7 @@ export const LIBRARY: Exercise[] = [
   ex({
     id: "hamstring_stretch", name_he: "מתיחת המסטרינג", name_en: "Hamstring Stretch", category: "mobility",
     primary: ["mobility"], secondary: ["hamstrings"], equipment: ["mat"],
-    difficulty: "beginner", movement: "mobility", rig: null, stresses: [],
+    difficulty: "beginner", movement: "mobility", rig: "hamstring_stretch", stresses: [],
     instructions: ["שכב על הגב, הרם רגל ישרה בעזרת רצועה.", "החזק 30–45 שניות לכל רגל."],
     breathing: "נשימות איטיות.",
     mistakes: ["משיכה חזקה עד כאב"],

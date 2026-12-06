@@ -146,22 +146,31 @@ struct WorkoutsView: View {
     private func dayCard(_ d: WorkoutDay) -> some View {
         let exs = app.data.dayExercises(d.id)
         let isToday = d.weekday == Clock.weekday(Clock.today())
-        return Button { editDay = d } label: {
-            Card {
-                HStack {
-                    Text(d.weekday.map { Clock.weekdaysHe[$0] } ?? "—").font(.system(size: 13)).foregroundStyle(isToday ? Theme.lime : Theme.fg3)
-                    if let t = d.time { Text(t).font(.system(size: 13).monospacedDigit()).foregroundStyle(Theme.fg3) }
-                    Spacer()
-                    if !d.is_rest { Text("\(exs.count) תרגילים · \(d.est_minutes) דק׳").font(.system(size: 13)).foregroundStyle(Theme.fg2) }
+        return Card {
+            HStack {
+                Text(d.weekday.map { Clock.weekdaysHe[$0] } ?? "—").font(.system(size: 13)).foregroundStyle(isToday ? Theme.lime : Theme.fg3)
+                if let t = d.time { Text(t).font(.system(size: 13).monospacedDigit()).foregroundStyle(Theme.fg3) }
+                Spacer()
+                if !d.is_rest { Text("\(exs.count) תרגילים · \(d.est_minutes) דק׳").font(.system(size: 13)).foregroundStyle(Theme.fg2).lineLimit(1) }
+            }
+            .modifier(OpensEditor { editDay = d })
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(d.is_rest ? "מנוחה" : d.name).font(.system(size: 17, weight: .semibold)).lineLimit(2)
+                    if !d.is_rest && !exs.isEmpty {
+                        Text(exs.prefix(4).compactMap { app.data.exercise($0.exercise_id)?.name_he }.joined(separator: " · ") + (exs.count > 4 ? " …" : ""))
+                            .font(.system(size: 13)).foregroundStyle(Theme.fg3).lineLimit(2)
+                    }
                 }
-                Text(d.is_rest ? "מנוחה" : d.name).font(.system(size: 17, weight: .semibold))
-                if !d.is_rest && !exs.isEmpty {
-                    Text(exs.prefix(4).compactMap { app.data.exercise($0.exercise_id)?.name_he }.joined(separator: " · ") + (exs.count > 4 ? " …" : ""))
-                        .font(.system(size: 13)).foregroundStyle(Theme.fg3).lineLimit(2)
-                }
+                .modifier(OpensEditor { editDay = d })
+                Spacer(minLength: 0)
+                if !d.is_rest { startControl(d) }
             }
         }
-        .buttonStyle(.plain)
+        .contentShape(Rectangle())
+        .onTapGesture { editDay = d }
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(named: "עריכת האימון") { editDay = d }
         .contextMenu {
             Menu("העברה ליום") { ForEach(0..<7, id: \.self) { wd in Button(Clock.weekdaysHe[wd]) { app.moveWorkoutDay(d.id, to: wd) } } }
             Button("שמירה כתבנית") { app.duplicateDay(d.id, planId: d.plan_id, weekday: nil, asTemplateName: d.name) }
@@ -170,6 +179,27 @@ struct WorkoutsView: View {
                 app.remove(\.workout_days, .workout_days, ids: [d.id])
             }
         }
+    }
+
+    /// Starts this day's workout and opens the live screen. While a workout is open the
+    /// control resumes it if it is this day, and is off for any other day.
+    @ViewBuilder private func startControl(_ d: WorkoutDay) -> some View {
+        let open = app.data.openSession
+        let isOpen = open?.workout_day_id == d.id
+        Button {
+            Haptics.tap()
+            if !isOpen { app.startWorkout(d) }
+            openLive()
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: isOpen ? "arrow.uturn.backward" : "play.fill").font(.system(size: 11, weight: .bold))
+                Text(isOpen ? "המשך" : "התחלה")
+            }
+        }
+        .buttonStyle(ChipButtonStyle(filled: open == nil || isOpen))
+        .disabled(open != nil && !isOpen)
+        .opacity(open != nil && !isOpen ? 0.4 : 1)
+        .accessibilityLabel(isOpen ? "חזרה לאימון \(d.name)" : "התחלת אימון \(d.name)")
     }
 
     @ViewBuilder private var templates: some View {
@@ -193,6 +223,19 @@ struct WorkoutsView: View {
     }
 }
 
+/// For VoiceOver: the day card's text reads as one button that opens the day editor,
+/// next to its own start button (sighted users tap anywhere on the card).
+private struct OpensEditor: ViewModifier {
+    var action: () -> Void
+    func body(content: Content) -> some View {
+        content
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint("עריכת האימון")
+            .accessibilityAction { action() }
+    }
+}
+
 // MARK: - Day editor
 
 struct DayEditorView: View {
@@ -204,7 +247,8 @@ struct DayEditorView: View {
     @State private var hasTime = true
     @State private var time = Date()
     @State private var showPicker = false
-    @State private var detail: Exercise?
+    @State private var editing: EditRef?
+    struct EditRef: Identifiable { let id: ID }
 
     var body: some View {
         NavigationStack {
@@ -221,32 +265,24 @@ struct DayEditorView: View {
                 }
                 if !day.is_rest {
                     Section {
-                        ForEach($items) { $e in
+                        ForEach(items) { e in
                             let ex = app.data.exercise(e.exercise_id)
-                            VStack(alignment: .leading, spacing: 8) {
-                                HStack {
-                                    Text(ex?.name_he ?? "תרגיל").font(.system(size: 15, weight: .semibold))
-                                    Spacer()
-                                    if let ex { Button { detail = ex } label: { Image(systemName: "info.circle") }.buttonStyle(.borderless) }
-                                }
-                                HStack(spacing: 10) {
-                                    Stepper("\(e.sets) סטים", value: $e.sets, in: 1...10).fixedSize()
-                                    TextField("חזרות", text: $e.reps).frame(width: 64).textFieldStyle(.roundedBorder)
-                                }
-                                HStack(spacing: 10) {
-                                    TextField("משקל", text: numberBinding({ e.weight_kg }, { e.weight_kg = $0 })).keyboardType(.decimalPad).frame(width: 70).textFieldStyle(.roundedBorder)
-                                    Text("ק״ג").foregroundStyle(Theme.fg3)
-                                    Spacer()
-                                    Picker("מנוחה", selection: $e.rest_sec) { ForEach([30, 45, 60, 90, 120, 150, 180, 240], id: \.self) { Text("\($0) שנ׳").tag($0) } }
-                                }
+                            Button { Haptics.tap(); editing = EditRef(id: e.id) } label: {
+                                PlanExerciseRow(exercise: ex, name: ex?.name_he ?? "תרגיל", target: PlanTarget(e))
                             }
-                            .font(.system(size: 14))
+                            .buttonStyle(.plain)
                         }
                         .onMove { items.move(fromOffsets: $0, toOffset: $1) }
                         .onDelete { idx in removed += idx.map { items[$0].id }; items.remove(atOffsets: idx) }
                         Button { showPicker = true } label: { Label("הוספת תרגיל", systemImage: "plus") }
                     } header: {
-                        Text("תרגילים · כ-\(Training.estimateMinutes(items.map { ($0.sets, $0.rest_sec) })) דק׳")
+                        // Reorder / delete toggle lives in the header: a floating bottom-bar
+                        // button would sit on top of the last rows.
+                        HStack {
+                            Text("תרגילים · כ-\(Training.estimateMinutes(items.map { ($0.sets, $0.rest_sec) })) דק׳")
+                            Spacer()
+                            EditButton().font(.system(size: 14, weight: .semibold)).textCase(nil)
+                        }
                     }
                 }
             }
@@ -257,7 +293,6 @@ struct DayEditorView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("ביטול") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) { Button("שמירה") { save() } }
-                ToolbarItem(placement: .bottomBar) { EditButton() }
             }
             .onAppear {
                 items = app.data.dayExercises(day.id)
@@ -267,12 +302,35 @@ struct DayEditorView: View {
             .sheet(isPresented: $showPicker) {
                 ExercisePickerSheet { ex in
                     if ex.isCustom, !app.data.exercises.contains(where: { $0.id == ex.id }) { app.upsert(\.exercises, .exercises, CustomExerciseRow(ex, owner: app.userId)) }
-                    items.append(WorkoutDayExercise(id: newID(), user_id: app.userId, workout_day_id: day.id, exercise_id: ex.id, sets: 3, reps: "8-12",
-                                                    weight_kg: nil, rest_sec: 90, sort: items.count, notes: nil))
+                    let row = WorkoutDayExercise(id: newID(), user_id: app.userId, workout_day_id: day.id, exercise_id: ex.id, sets: 3, reps: "8-12",
+                                                 weight_kg: nil, rest_sec: 90, sort: items.count, notes: nil)
+                    withAnimation(.spring(duration: 0.4)) { items.append(row) }
+                    // Straight on to its sets and weight, once the picker has gone.
+                    Task { try? await Task.sleep(for: .milliseconds(550)); editing = EditRef(id: row.id) }
                 }
             }
-            .sheet(item: $detail) { ex in NavigationStack { ExerciseDetailView(exercise: ex) } }
+            .sheet(item: $editing) { ref in
+                let ex = items.first { $0.id == ref.id }.flatMap { app.data.exercise($0.exercise_id) }
+                PlanExerciseSheet(exercise: ex, name: ex?.name_he ?? "תרגיל", target: target(ref.id))
+            }
+            #if DEBUG
+            .task {
+                // -dayEditorSheet: opens the first exercise's sheet (screenshots).
+                if ProcessInfo.processInfo.arguments.contains("-dayEditorSheet"), let first = app.data.dayExercises(day.id).first {
+                    try? await Task.sleep(for: .seconds(1)); editing = EditRef(id: first.id)
+                }
+            }
+            #endif
         }
+    }
+
+    /// Reads and writes one row's targets inside `items`.
+    private func target(_ id: ID) -> Binding<PlanTarget> {
+        Binding(get: { items.first { $0.id == id }.map(PlanTarget.init) ?? PlanTarget(sets: 3, reps: "10", weight_kg: nil, rest_sec: 90) },
+                set: { t in
+                    guard let i = items.firstIndex(where: { $0.id == id }) else { return }
+                    items[i].sets = t.sets; items[i].reps = t.reps; items[i].weight_kg = t.weight_kg; items[i].rest_sec = t.rest_sec
+                })
     }
 
     private func save() {

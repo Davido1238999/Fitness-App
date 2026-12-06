@@ -9,11 +9,29 @@ struct PlanBuilderView: View {
     @State private var focus = PlanBuilder.split(3)
     @State private var progressive = true
     @State private var time = Calendar.current.date(bySettingHour: 18, minute: 0, second: 0, of: Date()) ?? Date()
+    /// Sets, reps, weight and rest the user changed, by workout and exercise.
+    @State private var overrides: [String: PlanTarget] = [:]
+    @State private var editing: EditRef?
+    struct EditRef: Identifiable { let id: String; let day: Int; let name: String; let exerciseId: ID? }
 
-    private var drafts: [DraftDay] { PlanBuilder.build(o, focus: focus) }
+    private static func key(_ day: Int, _ e: DraftExercise) -> String { "\(day)|\(e.exercise_id ?? e.name)" }
+
+    private var drafts: [DraftDay] {
+        var days = PlanBuilder.build(o, focus: focus)
+        for i in days.indices {
+            for j in days[i].exercises.indices {
+                guard let t = overrides[Self.key(i, days[i].exercises[j])] else { continue }
+                days[i].exercises[j].sets = t.sets; days[i].exercises[j].reps = t.reps
+                days[i].exercises[j].weight_kg = t.weight_kg; days[i].exercises[j].rest_sec = t.rest_sec
+            }
+        }
+        return days
+    }
 
     var body: some View {
-        NavigationStack { ScrollViewReader { proxy in
+        // Built once per render: the preview and the save button share it.
+        let days = drafts
+        return NavigationStack { ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     section("סוג תוכנית") {
@@ -85,7 +103,7 @@ struct PlanBuilderView: View {
                         } else {
                             Text("כל שורה היא קטע באימון. ההפסקה בין החזרות היא הליכה קלה או מנוחה.").font(.system(size: 13)).foregroundStyle(Theme.fg3)
                         }
-                        ForEach(Array(drafts.enumerated()), id: \.offset) { i, d in dayPreview(i, d) }
+                        ForEach(Array(days.enumerated()), id: \.offset) { i, d in dayPreview(i, d) }
                     }
                 }
                 .padding(16)
@@ -94,6 +112,9 @@ struct PlanBuilderView: View {
             }
             .background(ScreenBackground())
             .navigationTitle("בניית תוכנית")
+            .sheet(item: $editing) { ref in
+                PlanExerciseSheet(exercise: ref.exerciseId.flatMap { app.data.exercise($0) }, name: ref.name, target: target(ref))
+            }
             #if DEBUG
             .onAppear {
                 // -planRunning: opens on an intermediate running plan, scrolled to the preview (screenshots).
@@ -109,7 +130,7 @@ struct PlanBuilderView: View {
                 Button {
                     Haptics.success()
                     let name = "\(o.kind.title) \(o.level.title) · \(o.days) בשבוע"
-                    app.createWorkoutPlan(name: name, drafts: drafts,
+                    app.createWorkoutPlan(name: name, drafts: days,
                                           sourceText: progressive ? PlanBuilder.encode(o, focus: focus, start: Clock.today()) : nil)
                     app.show(.success, "התוכנית נשמרה והופעלה.")
                     dismiss()
@@ -150,16 +171,40 @@ struct PlanBuilderView: View {
             if o.kind == .strength, i < focus.count, focus[i].isEmpty {
                 Text("בחר לפחות קבוצת שריר אחת.").font(.system(size: 13)).foregroundStyle(Theme.danger)
             }
-            VStack(alignment: .leading, spacing: 6) {
-                ForEach(d.exercises) { e in
-                    HStack {
-                        Text(e.name).font(.system(size: 14))
-                        Spacer()
-                        Text(e.sets > 1 ? "\(e.sets) × \(e.reps)" : e.reps).font(.system(size: 14).monospacedDigit()).foregroundStyle(Theme.fg2)
+            VStack(alignment: .leading, spacing: 10) {
+                if o.kind == .strength {
+                    // Keyed by position: draft ids are new on every build, so they cannot identify a row.
+                    ForEach(Array(d.exercises.enumerated()), id: \.offset) { _, e in
+                        Button {
+                            Haptics.tap()
+                            editing = EditRef(id: Self.key(i, e), day: i, name: e.name, exerciseId: e.exercise_id)
+                        } label: {
+                            // Still figures: a whole week of tiles would otherwise all loop at once.
+                            PlanExerciseRow(exercise: e.exercise_id.flatMap { app.data.exercise($0) }, name: e.name, target: PlanTarget(e), still: true)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                } else {
+                    ForEach(d.exercises) { e in
+                        HStack {
+                            Text(e.name).font(.system(size: 14))
+                            Spacer()
+                            Text(e.sets > 1 ? "\(e.sets) × \(e.reps)" : e.reps).font(.system(size: 14).monospacedDigit()).foregroundStyle(Theme.fg2)
+                        }
                     }
                 }
             }
         }
+    }
+
+    /// Reads one exercise's targets from the built plan and keeps changes as overrides.
+    private func target(_ ref: EditRef) -> Binding<PlanTarget> {
+        Binding(get: {
+            if let t = overrides[ref.id] { return t }
+            let days = drafts
+            let row = ref.day < days.count ? days[ref.day].exercises.first { Self.key(ref.day, $0) == ref.id } : nil
+            return row.map(PlanTarget.init) ?? PlanTarget(sets: 3, reps: "10", weight_kg: nil, rest_sec: 90)
+        }, set: { overrides[ref.id] = $0 })
     }
 
     private func section<C: View>(_ title: String, @ViewBuilder _ c: () -> C) -> some View {

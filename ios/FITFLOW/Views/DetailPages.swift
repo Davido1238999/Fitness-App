@@ -403,7 +403,7 @@ struct WorkoutDayPage: View {
 }
 
 #if DEBUG
-/// -pagePreview rings|nutrition|water|habit|history|day: opens one detail page (screenshots).
+/// -pagePreview rings|nutrition|water|habit|history|dayeditor|workouts|exercise:<id>|day: opens one detail page (screenshots).
 struct DebugPage: View {
     @Environment(AppStore.self) private var app
     var name: String
@@ -422,6 +422,15 @@ struct DebugPage: View {
             case "weekly": WeeklyReviewView()
             case "weekly-prev": WeeklyReviewView(week: WeekRange.latestFinished().previous)
             case "weekly-empty": WeeklyReviewView(week: WeekRange(start: Clock.addDays(WeekRange.latestFinished().start, -70)), enforceLowerBound: false)
+            case "workouts": WorkoutsView(openLive: {})
+            case let n where n.hasPrefix("exercise:"):
+                // exercise:<id> opens that exercise's page with its animation.
+                if let ex = app.data.exercise(String(n.dropFirst("exercise:".count))) { ExerciseDetailView(exercise: ex) } else { ProgressView() }
+            case "dayeditor":
+                // The first planned workout with exercises; add -dayEditorSheet to open its first exercise.
+                if let d = app.data.workout_days.first(where: { !$0.is_rest && !app.data.dayExercises($0.id).isEmpty && app.data.activeWorkoutPlan?.id == $0.plan_id }) {
+                    DayEditorView(day: d)
+                } else { ProgressView() }
             case "timeline":
                 ScrollView { VStack(spacing: 12) {
                     ForEach(Schedule.timeline(app.data, date: Clock.today())) { it in
