@@ -480,8 +480,10 @@
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "FITFLOW-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = FITFLOW;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "מעקב אחרי מסלול, מרחק וקצב בזמן ריצה או הליכה.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "סריקת ברקוד של מוצר, צילום תפריט, תוכנית אימונים או תמונת התקדמות.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "FITFLOW קורא צעדים, שינה, משקל ואנרגיה פעילה כדי להציג את ההרגלים וההתקדמות שלך.";
@@ -519,8 +521,10 @@
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "FITFLOW-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = FITFLOW;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "מעקב אחרי מסלול, מרחק וקצב בזמן ריצה או הליכה.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "סריקת ברקוד של מוצר, צילום תפריט, תוכנית אימונים או תמונת התקדמות.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "FITFLOW קורא צעדים, שינה, משקל ואנרגיה פעילה כדי להציג את ההרגלים וההתקדמות שלך.";

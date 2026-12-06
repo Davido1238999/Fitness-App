@@ -259,6 +259,7 @@ final class Speaker {
     private let synth = AVSpeechSynthesizer()
 
     func say(_ text: String) {
+        if UserDefaults.standard.object(forKey: "fitflow.voiceCues") as? Bool == false { return }
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .voicePrompt, options: [.duckOthers, .mixWithOthers])
         try? AVAudioSession.sharedInstance().setActive(true)
         let u = AVSpeechUtterance(string: text)

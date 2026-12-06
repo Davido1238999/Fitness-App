@@ -55,6 +55,7 @@ struct LiveWorkoutView: View {
         return ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 header(s)
+                if s.isRun(app.data) { RunTrackerCard(session: s) }
                 restBanner
                 if let pr {
                     HStack(spacing: 10) {
@@ -68,7 +69,9 @@ struct LiveWorkoutView: View {
                     .background(Theme.lime, in: RoundedRectangle(cornerRadius: Theme.rControl, style: .continuous))
                     .transition(.scale.combined(with: .opacity))
                 }
-                if ids.isEmpty {
+                if ids.isEmpty && s.isRun(app.data) {
+                    EmptyView()
+                } else if ids.isEmpty {
                     emptyState
                 } else {
                     ForEach(ids, id: \.self) { id in
@@ -218,6 +221,8 @@ struct LiveWorkoutView: View {
                     stat("\(all.count)/\(total)", "קטעים")
                     stat("\(s.workout_day_id.flatMap { id in app.data.workout_days.first { $0.id == id }?.est_minutes } ?? 0)", "דק׳ מתוכנן")
                 }
+            } else if plan.isEmpty && s.isRun(app.data) {
+                EmptyView()   // the GPS card below carries the numbers
             } else { HStack(spacing: 8) {
                 stat("\(all.count)", "סטים")
                 stat(volume >= 1000 ? "\((volume / 1000).formatted(.number.precision(.fractionLength(1))))K" : "\(Int(volume))", "ק״ג נפח")

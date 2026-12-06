@@ -18,8 +18,9 @@ final class Health {
         return s
     }
     private var writeTypes: Set<HKSampleType> {
-        var s: Set<HKSampleType> = [HKObjectType.workoutType()]
+        var s: Set<HKSampleType> = [HKObjectType.workoutType(), HKSeriesType.workoutRoute()]
         if let w = HKObjectType.quantityType(forIdentifier: .bodyMass) { s.insert(w) }
+        if let d = HKObjectType.quantityType(forIdentifier: .distanceWalkingRunning) { s.insert(d) }
         return s
     }
 
@@ -108,14 +109,25 @@ final class Health {
         if UserDefaults.standard.bool(forKey: "fitflow.watchWorkout.\(s.date)") { return }
         guard enabled, let start = Clock.parseISO(s.started_at) else { return }
         let end = s.ended_at.flatMap(Clock.parseISO) ?? Date()
+        let run = RunStore.load(s.id)
         let config = HKWorkoutConfiguration()
-        config.activityType = .traditionalStrengthTraining
+        config.activityType = run != nil ? .running : .traditionalStrengthTraining
+        config.locationType = run != nil ? .outdoor : .indoor
         let builder = HKWorkoutBuilder(healthStore: store, configuration: config, device: .local())
         do {
             try await builder.beginCollection(at: start)
             try await builder.addMetadata([HKMetadataKeyWorkoutBrandName: "FITFLOW", "sets": sets.count])
+            if let run, run.meters > 0, let type = HKQuantityType.quantityType(forIdentifier: .distanceWalkingRunning) {
+                let sample = HKQuantitySample(type: type, quantity: HKQuantity(unit: .meter(), doubleValue: run.meters), start: start, end: end)
+                try await builder.addSamples([sample])
+            }
             try await builder.endCollection(at: end)
-            _ = try await builder.finishWorkout()
+            let workout = try await builder.finishWorkout()
+            if let run, let workout, run.points.count > 1 {
+                let route = HKWorkoutRouteBuilder(healthStore: store, device: .local())
+                try await route.insertRouteData(run.points.map(\.location))
+                _ = try await route.finishRoute(with: workout, metadata: nil)
+            }
         } catch {}
     }
 }

@@ -117,6 +117,12 @@ struct LivePreview: View {
             let plan = app.createWorkoutPlan(name: "בדיקת ריצה", drafts: PlanBuilder.build(o), template: true)
             day = app.data.workout_days.first { $0.plan_id == plan.id && $0.name == "אינטרוולים" }
         }
+        if ProcessInfo.processInfo.arguments.contains("-liveFreeRun") {
+            let s = app.startWorkout(nil, name: "ריצה חופשית")
+            RunTracker.shared.start(session: s.id)
+            show = true
+            return
+        }
         let s = app.startWorkout(day)
         if day != nil { show = true; return }
         if !ProcessInfo.processInfo.arguments.contains("-liveEmpty"), let ex = Library.shared.exercises.first {

@@ -332,6 +332,9 @@ extension AppStore {
     func finishWorkout(_ id: ID, notes: String?) {
         guard var s = data.workout_sessions.first(where: { $0.id == id }) else { return }
         s.status = "completed"; s.ended_at = Clock.nowISO(); s.notes = notes
+        if let run = RunTracker.shared.finish(session: id), run.meters > 0, s.notes == nil {
+            s.notes = "\(RunStore.km(run.meters)) ק״מ · קצב \(RunStore.pace(run.pace))"
+        }
         upsert(\.workout_sessions, .workout_sessions, s)
         let sets = data.workout_sets.filter { $0.session_id == id }
         Task { await Health.shared.saveWorkout(s, sets: sets) }
@@ -339,6 +342,7 @@ extension AppStore {
     }
 
     func abandonWorkout(_ id: ID) {
+        RunTracker.shared.finish(session: id)
         guard var s = data.workout_sessions.first(where: { $0.id == id }) else { return }
         if !data.workout_sets.contains(where: { $0.session_id == id }) {
             remove(\.workout_sessions, .workout_sessions, ids: [id])

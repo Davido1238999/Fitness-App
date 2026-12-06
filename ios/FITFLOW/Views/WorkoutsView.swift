@@ -97,6 +97,10 @@ struct WorkoutsView: View {
                 Text(today?.is_rest == true ? "היום יום מנוחה" : "אין אימון מתוכנן להיום").font(.system(size: 13)).foregroundStyle(Theme.fg2)
                 Button { app.startWorkout(nil); openLive() } label: { Label("אימון חופשי", systemImage: "play.fill") }.buttonStyle(.primary)
             }
+            if app.data.openSession == nil {
+                Button { app.startWorkout(nil, name: "ריצה חופשית"); openLive() } label: { Label("ריצה חופשית עם GPS", systemImage: "figure.run") }
+                    .buttonStyle(.secondary)
+            }
         }
     }
 
