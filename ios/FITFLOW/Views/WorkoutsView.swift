@@ -7,6 +7,7 @@ struct WorkoutsView: View {
     @Environment(AppStore.self) private var app
     var openLive: () -> Void
     @State private var showImport = false
+    @State private var showBuilder = false
     @State private var editDay: WorkoutDay?
     @State private var askNew = false
     @State private var newName = ""
@@ -26,10 +27,27 @@ struct WorkoutsView: View {
                         }
                     } else {
                         Card {
-                            EmptyState(icon: "dumbbell", title: "אין תוכנית אימון פעילה", text: "ייבא את התוכנית מהמאמן, או בנה אחת מאפס.")
-                            Button("ייבוא תוכנית") { showImport = true }.buttonStyle(.primary)
+                            EmptyState(icon: "dumbbell", title: "אין תוכנית אימון פעילה", text: "בנה תוכנית כוח, ריצה או אירובי לפי הרמה שלך, או ייבא את התוכנית מהמאמן.")
+                            Button { showBuilder = true } label: { Label("בניית תוכנית לפי רמה", systemImage: "wand.and.stars") }.buttonStyle(.primary)
+                            Button("ייבוא תוכנית") { showImport = true }.buttonStyle(.secondary)
                             Button("תוכנית ריקה") { askNew = true }.buttonStyle(.secondary)
                         }
+                    }
+                    if app.data.activeWorkoutPlan != nil {
+                        Button { showBuilder = true } label: {
+                            Card {
+                                HStack(spacing: 12) {
+                                    Image(systemName: "wand.and.stars").font(.system(size: 20)).foregroundStyle(Theme.lime)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text("תוכנית חדשה לפי רמה").font(.system(size: 16, weight: .semibold))
+                                        Text("כוח לפי גב, חזה, רגליים ובטן, ריצה או אירובי").font(.system(size: 13)).foregroundStyle(Theme.fg2)
+                                    }
+                                    Spacer()
+                                    Image(systemName: "chevron.left").foregroundStyle(Theme.fg3)
+                                }
+                            }
+                        }
+                        .buttonStyle(.plain)
                     }
                     templates
                     NavigationLink { ExerciseLibraryView() } label: {
@@ -44,6 +62,7 @@ struct WorkoutsView: View {
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Menu {
+                        Button { showBuilder = true } label: { Label("בניית תוכנית לפי רמה", systemImage: "wand.and.stars") }
                         Button { showImport = true } label: { Label("ייבוא תוכנית", systemImage: "doc.text.viewfinder") }
                         Button { askNew = true } label: { Label("תוכנית ריקה חדשה", systemImage: "plus") }
                     } label: { ToolbarLabel("תוכנית", icon: "plus") }
@@ -51,6 +70,7 @@ struct WorkoutsView: View {
             }
             .sheet(isPresented: $showImport) { if Subscriptions.shared.isPro { ImportWorkoutSheet() } else { PaywallView(highlight: .smartImport) } }
             .sheet(item: $editDay) { d in DayEditorView(day: d) }
+            .sheet(isPresented: $showBuilder) { PlanBuilderView() }
             .alert("תוכנית חדשה", isPresented: $askNew) {
                 TextField("שם", text: $newName)
                 Button("יצירה") { app.createWorkoutPlan(name: newName.isEmpty ? "התוכנית שלי" : newName, drafts: []); newName = "" }

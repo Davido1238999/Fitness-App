@@ -207,14 +207,19 @@ extension AppStore {
         var exs: [WorkoutDayExercise] = []
         var custom: [CustomExerciseRow] = []
         for (i, d) in drafts.enumerated() {
-            let est = d.is_rest ? 0 : Training.estimateMinutes(d.exercises.map { ($0.sets, $0.rest_sec) })
+            let est = d.is_rest ? 0 : d.minutes ?? Training.estimateMinutes(d.exercises.map { ($0.sets, $0.rest_sec) })
             let day = WorkoutDay(id: newID(), user_id: userId, plan_id: plan.id, weekday: d.weekday, name: d.name, muscle_groups: d.muscle_groups,
                                  est_minutes: est, time: d.is_rest ? nil : d.time, is_rest: d.is_rest, sort: i)
             days.append(day)
             for (j, e) in d.exercises.enumerated() {
                 var exId = e.exercise_id
+                // Reuse an exercise with the same name (running segments repeat across plans).
                 if exId == nil {
-                    let c = Exercise.custom(name: e.name, owner: userId)
+                    exId = data.allExercises.first { $0.name_he == e.name }?.id ?? custom.first { $0.exercise.name_he == e.name }?.exercise.id
+                }
+                if exId == nil {
+                    var c = Exercise.custom(name: e.name, owner: userId)
+                    if d.muscle_groups.contains("cardio") { c.category = "cardio"; c.movement = "cardio" }
                     custom.append(CustomExerciseRow(c, owner: userId))
                     exId = c.id
                 }

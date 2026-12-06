@@ -265,4 +265,6 @@ struct DraftDay: Identifiable, Equatable {
     var is_rest: Bool
     var muscle_groups: [String]
     var exercises: [DraftExercise]
+    /// Set for timed sessions (running, cardio), where sets × rest says little about length.
+    var minutes: Int? = nil
 }
