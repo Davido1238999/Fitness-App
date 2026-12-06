@@ -36,7 +36,7 @@ enum LiveActivityBridge {
             let total = plan.reduce(0) { $0 + $1.sets }
             if let row = plan.first(where: { done($0) < $0.sets }) {
                 return .init(exercise: s.exercise(row.exercise_id)?.name_he, setLabel: "סט \(done(row) + 1) מתוך \(row.sets)",
-                             detail: "\(row.reps) חזרות" + (row.weight_kg.map { " · \($0.clean) ק״ג" } ?? ""),
+                             detail: Segment.applies(row.reps) ? row.reps : "\(row.reps) חזרות" + (row.weight_kg.map { " · \($0.clean) ק״ג" } ?? ""),
                              rowId: row.id, setsDone: sets.count, setsTotal: total, volumeKg: volume, restEnd: restEnd)
             }
             return .init(exercise: "כל הסטים בוצעו", setLabel: "אפשר לסיים את האימון", detail: nil, rowId: nil,

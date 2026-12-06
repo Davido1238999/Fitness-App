@@ -110,7 +110,15 @@ struct LivePreview: View {
 
     private func start() {
         if let open = app.data.openSession { app.abandonWorkout(open.id) }
-        let s = app.startWorkout(nil)
+        var day: WorkoutDay? = nil
+        if ProcessInfo.processInfo.arguments.contains("-liveRun") {
+            // A running interval day from the plan builder (saved as a template, so the active plan is untouched).
+            let o = PlanBuilder.Options(kind: .running, level: .intermediate, days: 4)
+            let plan = app.createWorkoutPlan(name: "בדיקת ריצה", drafts: PlanBuilder.build(o), template: true)
+            day = app.data.workout_days.first { $0.plan_id == plan.id && $0.name == "אינטרוולים" }
+        }
+        let s = app.startWorkout(day)
+        if day != nil { show = true; return }
         if !ProcessInfo.processInfo.arguments.contains("-liveEmpty"), let ex = Library.shared.exercises.first {
             app.logSet(session: s.id, exercise: ex.id, index: 0, reps: 10, weight: 40)
             app.logSet(session: s.id, exercise: ex.id, index: 1, reps: 8, weight: 42.5)

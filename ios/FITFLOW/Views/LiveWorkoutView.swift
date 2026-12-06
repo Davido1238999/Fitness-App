@@ -72,6 +72,9 @@ struct LiveWorkoutView: View {
                     emptyState
                 } else {
                     ForEach(ids, id: \.self) { id in
+                        if let row = planned(s).first(where: { $0.exercise_id == id }), Segment.applies(row.reps) {
+                            SegmentCard(session: s, exerciseId: id, plan: row)
+                        } else {
                         ExerciseLogCard(session: s, exerciseId: id, plan: planned(s).first { $0.exercise_id == id },
                                         onLogged: { rest, prs in
                                             startRest(rest)
@@ -83,6 +86,7 @@ struct LiveWorkoutView: View {
                                             }
                                         },
                                         onInfo: { detail = app.data.exercise(id) })
+                        }
                     }
                     Button { showPicker = true } label: { Label("הוספת תרגיל", systemImage: "plus").frame(maxWidth: .infinity) }
                         .buttonStyle(.secondary)
@@ -204,11 +208,21 @@ struct LiveWorkoutView: View {
                     .font(.system(size: 40, weight: .bold, design: .rounded).monospacedDigit())
                     .contentTransition(.numericText())
             }
-            HStack(spacing: 8) {
+            let plan = planned(s)
+            if !plan.isEmpty && plan.allSatisfy({ Segment.applies($0.reps) }) {
+                // Running / cardio: time and repeats, not kilos.
+                let active = all.reduce(0) { $0 + $1.reps }
+                let total = plan.reduce(0) { $0 + $1.sets }
+                HStack(spacing: 8) {
+                    stat(Segment.clock(active), "זמן פעיל")
+                    stat("\(all.count)/\(total)", "קטעים")
+                    stat("\(s.workout_day_id.flatMap { id in app.data.workout_days.first { $0.id == id }?.est_minutes } ?? 0)", "דק׳ מתוכנן")
+                }
+            } else { HStack(spacing: 8) {
                 stat("\(all.count)", "סטים")
                 stat(volume >= 1000 ? "\((volume / 1000).formatted(.number.precision(.fractionLength(1))))K" : "\(Int(volume))", "ק״ג נפח")
                 stat("\(exercises)", "תרגילים")
-            }
+            } }
         }
     }
 
