@@ -101,6 +101,7 @@ struct LivePreview: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.bg)
         .fullScreenCover(isPresented: $show) { LiveWorkoutView() }
+        .sheet(item: Binding(get: { app.finishedSession }, set: { app.finishedSession = $0 })) { WorkoutSummaryView(sessionId: $0.id) }
         .task {
             // Wait for the launch reload to finish so it does not replace the session made here.
             try? await Task.sleep(for: .seconds(3))

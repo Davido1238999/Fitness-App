@@ -157,6 +157,9 @@ struct MainTabs: View {
             ProgressScreen().tabItem { Label("התקדמות", systemImage: "chart.line.uptrend.xyaxis") }.tag(4)
         }
         .fullScreenCover(isPresented: $showLive) { LiveWorkoutView() }
+        .sheet(item: Binding(get: { app.finishedSession }, set: { app.finishedSession = $0 })) { ref in
+            WorkoutSummaryView(sessionId: ref.id)
+        }
         .sheet(isPresented: $showPaywall) { PaywallView() }
         .sheet(isPresented: Binding(get: { quickAdd != nil }, set: { if !$0 { quickAdd = nil } })) {
             FoodPickerSheet(title: "מה אכלת?", onPick: { app.logExtraFood($0) }, startWith: quickAdd)

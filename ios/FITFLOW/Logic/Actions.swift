@@ -338,7 +338,11 @@ extension AppStore {
         upsert(\.workout_sessions, .workout_sessions, s)
         let sets = data.workout_sets.filter { $0.session_id == id }
         Task { await Health.shared.saveWorkout(s, sets: sets) }
-        show(.success, "האימון נשמר. כל הכבוד!")
+        // The summary opens once the workout screen has gone.
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(700))
+            self?.finishedSession = SessionRef(id: id)
+        }
     }
 
     func abandonWorkout(_ id: ID) {

@@ -1,6 +1,8 @@
 import Foundation
 import Observation
 
+struct SessionRef: Identifiable, Equatable { let id: ID }
+
 struct Toast: Identifiable {
     enum Kind { case success, info, error }
     let id = UUID()
@@ -21,6 +23,8 @@ final class AppStore {
     var phase: Phase = .loading
     var data = Snapshot()
     var toast: Toast?
+    /// A workout that was just finished: the app shows its summary once.
+    var finishedSession: SessionRef?
     var syncing = false
 
     private(set) var backend: Backend = LocalBackend()
