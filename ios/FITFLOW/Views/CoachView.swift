@@ -439,31 +439,50 @@ private struct ThinkingRow: View {
 }
 
 /// The coach's mark: a glowing, slowly turning orb that speeds up while it thinks.
+/// Idle, it turns with a Core Animation rotation (no per-frame SwiftUI work); only while
+/// thinking does it redraw every frame, capped at 30 per second.
 struct CoachOrb: View {
     var size: CGFloat
     var active = false
     var still = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var turn = false
 
     var body: some View {
-        TimelineView(.animation(paused: still || reduceMotion)) { tl in
-            let t = tl.date.timeIntervalSinceReferenceDate * (active ? 2.2 : 0.6)
-            ZStack {
-                Circle()
-                    .fill(AngularGradient(colors: [Theme.lime, Theme.water, Color(hex: 0x9b8cff), Theme.lime], center: .center,
-                                          angle: .radians(t)))
-                    .blur(radius: size * 0.12)
-                Circle()
-                    .fill(RadialGradient(colors: [.white.opacity(0.85), .white.opacity(0)], center: UnitPoint(x: 0.35 + 0.1 * sin(t), y: 0.3 + 0.1 * cos(t)),
-                                         startRadius: 0, endRadius: size * 0.45))
-                    .blendMode(.overlay)
+        Group {
+            if active && !still && !reduceMotion {
+                TimelineView(.animation(minimumInterval: 1.0 / 30)) { tl in
+                    let t = tl.date.timeIntervalSinceReferenceDate * 2.2
+                    orb(angle: t, highlight: t)
+                        .scaleEffect(1 + 0.06 * sin(t * 2))
+                }
+            } else {
+                orb(angle: 0, highlight: 0.8)
+                    .rotationEffect(.degrees(turn ? 360 : 0))
+                    .onAppear {
+                        guard !still, !reduceMotion else { return }
+                        withAnimation(.linear(duration: 10).repeatForever(autoreverses: false)) { turn = true }
+                    }
             }
-            .frame(width: size, height: size)
-            .clipShape(Circle())
-            .scaleEffect(active ? 1 + 0.06 * sin(t * 2) : 1)
-            .shadow(color: Theme.lime.opacity(active ? 0.6 : 0.3), radius: size * 0.25)
         }
+        .shadow(color: Theme.lime.opacity(active ? 0.6 : 0.3), radius: size * 0.25)
         .frame(width: size, height: size)
         .accessibilityHidden(true)
+    }
+
+    private func orb(angle: Double, highlight t: Double) -> some View {
+        ZStack {
+            Circle()
+                .fill(AngularGradient(colors: [Theme.lime, Theme.water, Color(hex: 0x9b8cff), Theme.lime], center: .center,
+                                      angle: .radians(angle)))
+                .blur(radius: size * 0.12)
+            Circle()
+                .fill(RadialGradient(colors: [.white.opacity(0.85), .white.opacity(0)], center: UnitPoint(x: 0.35 + 0.1 * sin(t), y: 0.3 + 0.1 * cos(t)),
+                                     startRadius: 0, endRadius: size * 0.45))
+                .blendMode(.overlay)
+        }
+        .frame(width: size, height: size)
+        .clipShape(Circle())
+        .drawingGroup()
     }
 }

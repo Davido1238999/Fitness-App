@@ -13,6 +13,10 @@ struct LiveWorkoutView: View {
     @State private var confirmEmpty = false
     @State private var confirmAbandon = false
     @State private var notes = ""
+    /// Set by the alert; the work runs once the alert has gone, so the screen is not
+    /// dismissed while the alert is still animating out (that can leave the UI stuck).
+    @State private var pendingEnd: PendingEnd?
+    private enum PendingEnd { case finish, abandon }
     @State private var pr: String?
     @State private var detail: Exercise?
 
@@ -22,8 +26,13 @@ struct LiveWorkoutView: View {
                 content(s)
             } else {
                 VStack(spacing: 16) {
-                    EmptyState(icon: "checkmark.circle", title: "אין אימון פעיל", text: "")
+                    EmptyState(icon: "checkmark.circle", title: "האימון נשמר", text: "")
                     Button("סגירה") { dismiss() }.buttonStyle(.primary).padding(.horizontal, 40)
+                }
+                .task {
+                    // Nothing to show: close by itself.
+                    try? await Task.sleep(for: .milliseconds(600))
+                    dismiss()
                 }
             }
         }
@@ -119,25 +128,47 @@ struct LiveWorkoutView: View {
         .sheet(item: $detail) { ex in NavigationStack { ExerciseDetailView(exercise: ex) } }
         .alert("לסיים את האימון?", isPresented: $showFinish) {
             TextField("הערות (לא חובה)", text: $notes)
-            Button("סיום ושמירה") { cancelRest(); app.finishWorkout(s.id, notes: notes.isEmpty ? nil : notes); dismiss() }
+            Button("סיום ושמירה") { pendingEnd = .finish }
             Button("להמשיך להתאמן", role: .cancel) {}
         } message: {
             let all = sets(s)
             Text("\(all.count) סטים · \(Int(all.reduce(0) { $0 + $1.weight_kg * Double($1.reps) }).formatted()) ק״ג נפח כולל")
         }
         .confirmationDialog("עוד לא רשמת אף סט", isPresented: $confirmEmpty, titleVisibility: .visible) {
-            Button("ביטול האימון בלי לשמור", role: .destructive) { cancelRest(); app.abandonWorkout(s.id); dismiss() }
+            Button("ביטול האימון בלי לשמור", role: .destructive) { pendingEnd = .abandon }
             Button("להמשיך להתאמן", role: .cancel) {}
         }
         .confirmationDialog("לבטל את האימון?", isPresented: $confirmAbandon, titleVisibility: .visible) {
-            Button("ביטול האימון", role: .destructive) { cancelRest(); app.abandonWorkout(s.id); dismiss() }
+            Button("ביטול האימון", role: .destructive) { pendingEnd = .abandon }
             Button("חזרה לאימון", role: .cancel) {}
         } message: { Text("סטים שכבר נרשמו יישמרו ביומן.") }
+        .onChange(of: showFinish || confirmEmpty || confirmAbandon) { _, open in
+            guard !open, let end = pendingEnd else { return }
+            pendingEnd = nil
+            let notes = notes.isEmpty ? nil : notes
+            self.notes = ""
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(350))
+                cancelRest()
+                dismiss()
+                try? await Task.sleep(for: .milliseconds(300))
+                if end == .finish { app.finishWorkout(s.id, notes: notes) } else { app.abandonWorkout(s.id) }
+            }
+        }
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = true
             // Rest started outside this screen (Live Activity, widget, watch).
             if restEnd == nil, let end = LiveActivityBridge.restEnd, end > Date() { restStart = Date(); restEnd = end }
             LiveActivityBridge.sync(app.data)
+            #if DEBUG
+            // -liveAutoFinish: opens "finish", then chooses "סיום ושמירה" (tests the closing path).
+            if ProcessInfo.processInfo.arguments.contains("-liveAutoFinish") {
+                Task {
+                    try? await Task.sleep(for: .seconds(2)); showFinish = true
+                    try? await Task.sleep(for: .seconds(2)); pendingEnd = .finish; showFinish = false
+                }
+            }
+            #endif
         }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
     }

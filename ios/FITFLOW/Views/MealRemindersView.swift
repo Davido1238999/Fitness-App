@@ -89,23 +89,33 @@ struct RemindersPreview: View {
 #endif
 
 #if DEBUG
-/// -livePreview [-liveEmpty]: the live workout screen (a free workout with sets, or empty).
+/// -livePreview [-liveEmpty]: the live workout screen, presented as in the app.
 struct LivePreview: View {
     @Environment(AppStore.self) private var app
-    @State private var ready = false
+    @State private var show = false
     var body: some View {
-        Group { if ready { LiveWorkoutView() } else { ProgressView() } }
-            .task {
-                // Wait for the launch reload to finish so it does not replace the session made here.
-                try? await Task.sleep(for: .seconds(3))
-                if let open = app.data.openSession { app.abandonWorkout(open.id) }
-                let s = app.startWorkout(nil)
-                if !ProcessInfo.processInfo.arguments.contains("-liveEmpty"), let ex = Library.shared.exercises.first {
-                    app.logSet(session: s.id, exercise: ex.id, index: 0, reps: 10, weight: 40)
-                    app.logSet(session: s.id, exercise: ex.id, index: 1, reps: 8, weight: 42.5)
-                }
-                ready = true
-            }
+        VStack(spacing: 16) {
+            Text(app.data.openSession == nil ? "אין אימון פתוח" : "יש אימון פתוח").foregroundStyle(Theme.fg2)
+            Button("התחלת אימון לבדיקה") { start() }.buttonStyle(.primary).padding(.horizontal, 40)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.bg)
+        .fullScreenCover(isPresented: $show) { LiveWorkoutView() }
+        .task {
+            // Wait for the launch reload to finish so it does not replace the session made here.
+            try? await Task.sleep(for: .seconds(3))
+            start()
+        }
+    }
+
+    private func start() {
+        if let open = app.data.openSession { app.abandonWorkout(open.id) }
+        let s = app.startWorkout(nil)
+        if !ProcessInfo.processInfo.arguments.contains("-liveEmpty"), let ex = Library.shared.exercises.first {
+            app.logSet(session: s.id, exercise: ex.id, index: 0, reps: 10, weight: 40)
+            app.logSet(session: s.id, exercise: ex.id, index: 1, reps: 8, weight: 42.5)
+        }
+        show = true
     }
 }
 #endif
