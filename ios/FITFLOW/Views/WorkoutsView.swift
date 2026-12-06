@@ -49,7 +49,7 @@ struct WorkoutsView: View {
                     } label: { Image(systemName: "plus") }
                 }
             }
-            .sheet(isPresented: $showImport) { ImportWorkoutSheet() }
+            .sheet(isPresented: $showImport) { if Subscriptions.shared.isPro { ImportWorkoutSheet() } else { PaywallView(highlight: .smartImport) } }
             .sheet(item: $editDay) { d in DayEditorView(day: d) }
             .alert("תוכנית חדשה", isPresented: $askNew) {
                 TextField("שם", text: $newName)

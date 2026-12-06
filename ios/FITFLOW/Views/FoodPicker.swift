@@ -17,6 +17,8 @@ struct FoodPickerSheet: View {
     @State private var selected: CatalogFood?
     @State private var showManual = false
     @State private var showScanner = false
+    @State private var paywall: ProFeature?
+    private var isPro: Bool { Subscriptions.shared.isPro }
 
     var body: some View {
         NavigationStack {
@@ -33,7 +35,20 @@ struct FoodPickerSheet: View {
                             .font(.system(size: 14)).foregroundStyle(Theme.fg2)
                     }
                 }
-                if trimmed.count >= 2 {
+                if trimmed.count >= 2 && !isPro {
+                    Section {
+                        Button { paywall = .products } label: {
+                            HStack(spacing: 12) {
+                                ProBadge(size: 30)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("לחפש \"\(trimmed)\" בכל המוצרים מהסופר").foregroundStyle(Theme.fg)
+                                    Text("חיפוש מוצרים ארוזים וברקודים ב-FITFLOW Pro").font(.system(size: 12)).foregroundStyle(Theme.fg2)
+                                }
+                            }
+                        }
+                    }
+                }
+                if trimmed.count >= 2 && isPro {
                     Section {
                         if searchingOnline {
                             HStack(spacing: 8) { ProgressView(); Text("מחפש מוצרים ארוזים…").foregroundStyle(Theme.fg2) }
@@ -52,7 +67,7 @@ struct FoodPickerSheet: View {
                     }
                 }
                 Section {
-                    Button { showScanner = true } label: { Label("סריקת ברקוד", systemImage: "barcode.viewfinder") }
+                    Button { if isPro { showScanner = true } else { paywall = .barcode } } label: { Label("סריקת ברקוד", systemImage: "barcode.viewfinder") }
                     Button { showManual = true } label: { Label("הזנה ידנית מתווית", systemImage: "square.and.pencil") }
                 } footer: {
                     Text("מזונות כלליים: מאגר התזונה הלאומי של משרד הבריאות ו-USDA. ערכים ל-100 גרם.")
@@ -61,12 +76,12 @@ struct FoodPickerSheet: View {
             .scrollContentBackground(.hidden)
             .background(Theme.bg)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "שם, ברקוד או מק״ט: אורז, במבה, 7290000066318")
-            .onSubmit(of: .search) { Task { await searchOnline(query.trimmingCharacters(in: .whitespaces)) } }
+            .onSubmit(of: .search) { if isPro { Task { await searchOnline(query.trimmingCharacters(in: .whitespaces)) } } }
             .task(id: query) {
                 // Packaged products are looked up on their own once typing pauses.
                 let q = query.trimmingCharacters(in: .whitespaces)
                 online = []; onlineError = nil; onlineQuery = ""; searchingOnline = false
-                guard OpenFoodFacts.isBarcode(q) || q.count >= 3 else { return }
+                guard isPro, OpenFoodFacts.isBarcode(q) || q.count >= 3 else { return }
                 try? await Task.sleep(for: .milliseconds(OpenFoodFacts.isBarcode(q) ? 50 : 700))
                 guard !Task.isCancelled else { return }
                 await searchOnline(q)
@@ -76,7 +91,7 @@ struct FoodPickerSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("סגירה") { dismiss() } }
                 ToolbarItem(placement: .primaryAction) {
-                    Button { showScanner = true } label: { Image(systemName: "barcode.viewfinder") }.accessibilityLabel("סריקת ברקוד")
+                    Button { if isPro { showScanner = true } else { paywall = .barcode } } label: { Image(systemName: "barcode.viewfinder") }.accessibilityLabel("סריקת ברקוד")
                 }
             }
             .sheet(item: $selected) { f in
@@ -92,6 +107,7 @@ struct FoodPickerSheet: View {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { selected = saved }
                 }
             }
+            .sheet(item: $paywall) { f in PaywallView(highlight: f) }
             .sheet(isPresented: $showScanner) {
                 BarcodeScannerSheet { code in query = code }
             }

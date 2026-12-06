@@ -32,7 +32,7 @@ struct NutritionView: View {
                     } label: { Image(systemName: "plus") }
                 }
             }
-            .sheet(isPresented: $showImport) { ImportMenuSheet() }
+            .sheet(isPresented: $showImport) { if Subscriptions.shared.isPro { ImportMenuSheet() } else { PaywallView(highlight: .smartImport) } }
             .sheet(item: $editMeal) { m in MealEditorSheet(meal: m) }
             .sheet(isPresented: $showExtra) { FoodPickerSheet(title: "מה אכלת?") { app.logExtraFood($0) } }
             .alert("תפריט חדש", isPresented: $askNewPlan) {

@@ -5,15 +5,25 @@ struct FitflowApp: App {
     @State private var app = AppStore()
     @Environment(\.scenePhase) private var phase
 
+    /// Debug builds only: `-paywallPreview` opens straight onto the paywall, for screenshots.
+    @ViewBuilder private var rootView: some View {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-paywallPreview") { PaywallView() } else { RootView() }
+        #else
+        RootView()
+        #endif
+    }
+
     var body: some Scene {
         WindowGroup {
-            RootView()
+            rootView
                 .environment(app)
                 .environment(\.layoutDirection, .rightToLeft)
                 .environment(\.locale, Locale(identifier: "he_IL"))
                 .preferredColorScheme(.dark)
                 .tint(Theme.lime)
                 .task { await app.start() }
+                .task { await Subscriptions.shared.start() }
                 .onChange(of: phase) { _, p in
                     if p == .active, app.phase == .ready {
                         Task {
@@ -79,6 +89,7 @@ struct MainTabs: View {
     @Environment(AppStore.self) private var app
     @State private var tab = 0
     @State private var showLive = false
+    @State private var showPaywall = false
 
     var body: some View {
         TabView(selection: $tab) {
@@ -89,6 +100,15 @@ struct MainTabs: View {
             ProfileView().tabItem { Label("פרופיל", systemImage: "person") }.tag(4)
         }
         .fullScreenCover(isPresented: $showLive) { LiveWorkoutView() }
+        .sheet(isPresented: $showPaywall) { PaywallView() }
+        .task {
+            // Offer the free trial once, right after onboarding.
+            if !Subscriptions.shared.isPro && !UserDefaults.standard.bool(forKey: "fitflow.paywallOffered") {
+                UserDefaults.standard.set(true, forKey: "fitflow.paywallOffered")
+                try? await Task.sleep(for: .seconds(1.2))
+                showPaywall = true
+            }
+        }
         .task {
             _ = await Notifications.requestPermission()
             await Notifications.reschedule(app.data)

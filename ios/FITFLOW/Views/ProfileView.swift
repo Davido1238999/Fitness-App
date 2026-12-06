@@ -6,10 +6,13 @@ struct ProfileView: View {
     @State private var showTargets = false
     @State private var confirmWipe = false
     @State private var healthOn = Health.shared.enabled
+    @State private var showPaywall = false
+    @State private var showManage = false
 
     var body: some View {
         NavigationStack {
             Form {
+                ProSection(showPaywall: $showPaywall, showManage: $showManage)
                 if let p = app.profile {
                     Section("פרטים") {
                         TextField("שם", text: bind(\.display_name, p))
@@ -159,5 +162,46 @@ struct TargetsSheet: View {
 
     private func row(_ label: String, _ v: Binding<Int?>) -> some View {
         HStack { Text(label); Spacer(); TextField("—", text: intBinding({ v.wrappedValue }, { v.wrappedValue = $0 })).keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 90) }
+    }
+}
+
+/// FITFLOW Pro status: upgrade for free users, renewal and management for members.
+private struct ProSection: View {
+    @Binding var showPaywall: Bool
+    @Binding var showManage: Bool
+    private var subs: Subscriptions { .shared }
+
+    var body: some View {
+        Section {
+            if subs.isPro {
+                HStack(spacing: 12) {
+                    ProBadge(size: 40)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("FITFLOW Pro פעיל").font(.system(size: 16, weight: .semibold))
+                        if let d = subs.renewalDate {
+                            Text((subs.willRenew ? "מתחדש ב-" : "מסתיים ב-") + d.formatted(date: .long, time: .omitted))
+                                .font(.system(size: 13)).foregroundStyle(Theme.fg2)
+                        }
+                    }
+                }
+                Button("ניהול המנוי") { showManage = true }
+            } else {
+                Button { showPaywall = true } label: {
+                    HStack(spacing: 12) {
+                        ProBadge(size: 40)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("FITFLOW Pro").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.fg)
+                            Text(subs.trialEligible ? "סריקת ברקוד, מוצרים ארוזים וייבוא חכם. 7 ימים חינם." : "סריקת ברקוד, מוצרים ארוזים וייבוא חכם.")
+                                .font(.system(size: 13)).foregroundStyle(Theme.fg2)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.left").foregroundStyle(Theme.fg3)
+                    }
+                }
+                Button("שחזור רכישות") { Task { await subs.restore() } }
+            }
+        }
+        .sheet(isPresented: $showPaywall) { PaywallView() }
+        .manageSubscriptionsSheet(isPresented: $showManage)
     }
 }
