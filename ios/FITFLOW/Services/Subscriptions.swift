@@ -27,6 +27,9 @@ final class Subscriptions {
     /// Whether this Apple ID can still get the introductory free trial.
     private(set) var trialEligible = true
     private(set) var purchasing = false
+    /// The App Store's signed transaction for the active plan. Sent to the site's AI routes,
+    /// which verify it with Apple's certificates before doing any paid work.
+    private(set) var entitlementJWS: String?
 
     private var updates: Task<Void, Never>?
 
@@ -76,12 +79,17 @@ final class Subscriptions {
     /// Re-reads current entitlements (purchases, renewals, expiry, refunds, Family Sharing).
     func refresh() async {
         var active: Transaction?
+        var jws: String?
         for await result in Transaction.currentEntitlements {
             guard case .verified(let t) = result, ID.all.contains(t.productID), t.revocationDate == nil else { continue }
             if let exp = t.expirationDate, exp < .now { continue }
-            if active == nil || (t.expirationDate ?? .distantFuture) > (active?.expirationDate ?? .distantPast) { active = t }
+            if active == nil || (t.expirationDate ?? .distantFuture) > (active?.expirationDate ?? .distantPast) {
+                active = t
+                jws = result.jwsRepresentation
+            }
         }
         isPro = active != nil
+        entitlementJWS = jws
         activeProductID = active?.productID
         renewalDate = active?.expirationDate
         willRenew = true

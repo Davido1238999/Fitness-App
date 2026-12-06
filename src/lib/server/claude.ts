@@ -22,16 +22,25 @@ type Block = Anthropic.Beta.Messages.BetaContentBlockParam;
  * One structured call. Server-side fallbacks are on: if the primary model is
  * overloaded the request is retried on a fallback model by the API itself.
  */
-export async function structured<S extends z.ZodType>(opts: { system: string; content: Block[]; schema: S; maxTokens?: number }): Promise<z.infer<S>> {
+export async function structured<S extends z.ZodType>(opts: {
+  system: string;
+  content: Block[];
+  schema: S;
+  maxTokens?: number;
+  /** Defaults to claude-opus-5-5. */
+  model?: string;
+  /** Thinking depth and token spend; the model's default when omitted. */
+  effort?: "low" | "medium" | "high";
+}): Promise<z.infer<S>> {
   if (!aiConfigured()) throw new AIError("ANTHROPIC_API_KEY לא מוגדר בשרת", 501);
   const msg = await claude().beta.messages.parse({
-    model: "claude-opus-5-5",
+    model: opts.model ?? "claude-opus-5-5",
     max_tokens: opts.maxTokens ?? 8000,
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
     system: opts.system,
     messages: [{ role: "user", content: opts.content }],
-    output_config: { format: betaZodOutputFormat(opts.schema) },
+    output_config: { format: betaZodOutputFormat(opts.schema), ...(opts.effort ? { effort: opts.effort } : {}) },
   });
   if (msg.stop_reason === "refusal") throw new AIError("הבקשה נדחתה על ידי המודל", 422);
   if (msg.stop_reason === "max_tokens") throw new AIError("התשובה נקטעה כי הקלט ארוך מדי. נסה לפצל אותו.", 413);

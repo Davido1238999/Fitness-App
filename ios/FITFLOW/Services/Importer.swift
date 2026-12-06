@@ -1,14 +1,48 @@
 import Foundation
 
+/// The website's AI routes. Every call carries the App Store's signed proof of the
+/// FITFLOW Pro subscription; the server checks it with Apple before doing paid work.
+enum SiteAPI {
+    static var base: String {
+        (UserDefaults.standard.string(forKey: "fitflow.site") ?? "https://davidfit.netlify.app").trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+    }
+
+    enum Failure: LocalizedError {
+        case notConfigured, proRequired(String), limit(String), server(String)
+        var errorDescription: String? {
+            switch self {
+            case .notConfigured: return "ה-AI עוד לא מחובר בשרת. נסו שוב מאוחר יותר."
+            case .proRequired(let m), .limit(let m), .server(let m): return m
+            }
+        }
+    }
+
+    @MainActor
+    static func post(_ path: String, body: [String: Any], timeout: TimeInterval = 60) async throws -> [String: Any] {
+        var req = URLRequest(url: URL(string: "\(base)/api/\(path)")!, timeoutInterval: timeout)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if Subscriptions.shared.entitlementJWS == nil, Subscriptions.shared.isPro { await Subscriptions.shared.refresh() }
+        if let jws = Subscriptions.shared.entitlementJWS { req.setValue(jws, forHTTPHeaderField: "x-fitflow-entitlement") }
+        req.httpBody = try JSONSerialization.data(withJSONObject: body)
+        let (data, resp) = try await URLSession.shared.data(for: req)
+        let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+        let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
+        let message = json["error"] as? String ?? "שגיאה \(code)"
+        switch code {
+        case 200..<300: return json
+        case 501: throw Failure.notConfigured
+        case 401, 402: throw Failure.proRequired(message)
+        case 429: throw Failure.limit(message)
+        default: throw Failure.server(message)
+        }
+    }
+}
+
 /// Reads a menu or a workout plan (text, PDF or photo) through the website's /api/parse endpoint,
 /// so the Claude API key stays on the server. Values the source does not state are left "missing";
 /// foods the reference database knows are filled in and marked as estimates.
 enum Importer {
-    static var endpoint: URL {
-        let base = UserDefaults.standard.string(forKey: "fitflow.site") ?? "https://davidfit.netlify.app"
-        return URL(string: base.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + "/api/parse")!
-    }
-
     struct File { var data: Data; var mediaType: String }
 
     enum ImportError: LocalizedError {
@@ -26,16 +60,11 @@ enum Importer {
         var body: [String: Any] = ["kind": kind]
         if let text, !text.isEmpty { body["text"] = text }
         if let file { body["file"] = ["data": file.data.base64EncodedString(), "media_type": file.mediaType] }
-        var req = URLRequest(url: endpoint, timeoutInterval: 120)
-        req.httpMethod = "POST"
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.httpBody = try JSONSerialization.data(withJSONObject: body)
-        let (data, resp) = try await URLSession.shared.data(for: req)
-        let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
-        let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
-        if code == 501 { throw ImportError.noAI }
-        guard (200..<300).contains(code) else { throw ImportError.server(json["error"] as? String ?? "שגיאה \(code)") }
-        return json
+        do {
+            return try await SiteAPI.post("parse", body: body, timeout: 120)
+        } catch SiteAPI.Failure.notConfigured {
+            throw ImportError.noAI
+        }
     }
 
     private static func num(_ v: Any?) -> Double? { (v as? NSNumber)?.doubleValue ?? (v as? String).flatMap(Double.init) }

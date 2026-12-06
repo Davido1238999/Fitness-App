@@ -5,10 +5,12 @@ struct FitflowApp: App {
     @State private var app = AppStore()
     @Environment(\.scenePhase) private var phase
 
-    /// Debug builds only: `-paywallPreview` opens straight onto the paywall, for screenshots.
+    /// Debug builds only: `-paywallPreview` / `-mealPhotoPreview` open straight onto that screen, for screenshots.
     @ViewBuilder private var rootView: some View {
         #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-paywallPreview") { PaywallView() } else { RootView() }
+        if ProcessInfo.processInfo.arguments.contains("-paywallPreview") { PaywallView() }
+        else if ProcessInfo.processInfo.arguments.contains("-mealPhotoPreview") { MealPhotoSheet { _ in } }
+        else { RootView() }
         #else
         RootView()
         #endif

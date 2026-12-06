@@ -3,11 +3,12 @@ import StoreKit
 
 /// What FITFLOW Pro unlocks. Only features that exist today: App Review rejects paywalls that sell promises.
 enum ProFeature: String, CaseIterable, Identifiable {
-    case barcode, products, smartImport, updates
+    case mealPhoto, barcode, products, smartImport, updates
     var id: String { rawValue }
 
     var icon: String {
         switch self {
+        case .mealPhoto: return "camera.macro"
         case .barcode: return "barcode.viewfinder"
         case .products: return "cart"
         case .smartImport: return "doc.viewfinder"
@@ -16,6 +17,7 @@ enum ProFeature: String, CaseIterable, Identifiable {
     }
     var title: String {
         switch self {
+        case .mealPhoto: return "צילום ארוחה"
         case .barcode: return "סריקת ברקוד"
         case .products: return "כל המוצרים הארוזים"
         case .smartImport: return "ייבוא חכם"
@@ -24,6 +26,7 @@ enum ProFeature: String, CaseIterable, Identifiable {
     }
     var text: String {
         switch self {
+        case .mealPhoto: return "מצלמים את הצלחת ומקבלים פירוט של כל מה שעליה, עם קלוריות וחלבון. מתקנים כמויות ומוסיפים ליומן."
         case .barcode: return "מכוונים את המצלמה למוצר ומקבלים קלוריות וערכים בשנייה."
         case .products: return "חיפוש במאות אלפי מוצרים מהסופר, בעברית ולפי ברקוד."
         case .smartImport: return "צילום או PDF של תפריט מהדיאטנית או תוכנית מהמאמן הופכים לתוכנית באפליקציה."

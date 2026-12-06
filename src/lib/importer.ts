@@ -97,8 +97,8 @@ export async function importMenu(input: { text?: string; file?: File }): Promise
     return { drafts, notes: out.notes, via: "ai" };
   } catch (e) {
     const status = (e as { status?: number }).status;
-    if (status !== 501) throw e;
-    if (isImage) throw new Error("קריאת תמונה דורשת חיבור ל-AI (ANTHROPIC_API_KEY בשרת). אפשר להדביק את הטקסט במקום.");
+    if (status !== 501 && status !== 402) throw e; // no AI key, or not a Pro member: parse locally
+    if (isImage) throw new Error(status === 402 ? "קריאת תמונה זמינה למנויי FITFLOW Pro באפליקציית האייפון. אפשר להדביק את הטקסט במקום." : "קריאת תמונה דורשת חיבור ל-AI (ANTHROPIC_API_KEY בשרת). אפשר להדביק את הטקסט במקום.");
     const text = input.file ? await pdfText(input.file) : input.text ?? "";
     if (!text.trim()) throw new Error("לא נמצא טקסט בקובץ. ייתכן שזה PDF סרוק; נסה להדביק את הטקסט.");
     return { drafts: parseMenuText(text), notes: [], via: "local", warning: "פוענח בלי AI. בדוק כל שורה לפני השמירה." };
@@ -126,8 +126,8 @@ export async function importWorkout(input: { text?: string; file?: File }, libra
     return { drafts, notes: out.notes, via: "ai" };
   } catch (e) {
     const status = (e as { status?: number }).status;
-    if (status !== 501) throw e;
-    if (isImage) throw new Error("קריאת תמונה דורשת חיבור ל-AI (ANTHROPIC_API_KEY בשרת). אפשר להדביק את הטקסט במקום.");
+    if (status !== 501 && status !== 402) throw e; // no AI key, or not a Pro member: parse locally
+    if (isImage) throw new Error(status === 402 ? "קריאת תמונה זמינה למנויי FITFLOW Pro באפליקציית האייפון. אפשר להדביק את הטקסט במקום." : "קריאת תמונה דורשת חיבור ל-AI (ANTHROPIC_API_KEY בשרת). אפשר להדביק את הטקסט במקום.");
     const text = input.file ? await pdfText(input.file) : input.text ?? "";
     if (!text.trim()) throw new Error("לא נמצא טקסט בקובץ.");
     return { drafts: parseWorkoutText(text, library), notes: [], via: "local", warning: "פוענח בלי AI. בדוק כל תרגיל לפני השמירה." };

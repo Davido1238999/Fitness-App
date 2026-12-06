@@ -18,6 +18,7 @@ struct FoodPickerSheet: View {
     @State private var showManual = false
     @State private var showScanner = false
     @State private var paywall: ProFeature?
+    @State private var showMealPhoto = false
     private var isPro: Bool { Subscriptions.shared.isPro }
 
     var body: some View {
@@ -25,6 +26,26 @@ struct FoodPickerSheet: View {
             List {
                 let local = app.searchFoods(query)
                 let trimmed = query.trimmingCharacters(in: .whitespaces)
+                if trimmed.isEmpty {
+                    Section {
+                        Button { if isPro { showMealPhoto = true } else { paywall = .mealPhoto } } label: {
+                            HStack(spacing: 14) {
+                                Image(systemName: "camera.macro")
+                                    .font(.system(size: 20, weight: .semibold)).foregroundStyle(Theme.limeInk)
+                                    .frame(width: 44, height: 44)
+                                    .background(Theme.lime, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                                VStack(alignment: .leading, spacing: 2) {
+                                    HStack(spacing: 6) {
+                                        Text("צילום ארוחה").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.fg)
+                                        if !isPro { Text("PRO").font(.system(size: 10, weight: .heavy)).foregroundStyle(Theme.limeInk)
+                                            .padding(.horizontal, 5).padding(.vertical, 2).background(Theme.lime, in: Capsule()) }
+                                    }
+                                    Text("מצלמים את הצלחת ומקבלים קלוריות לכל פריט").font(.system(size: 13)).foregroundStyle(Theme.fg2)
+                                }
+                            }
+                        }
+                    }
+                }
                 if !local.isEmpty {
                     Section(trimmed.isEmpty ? "המזונות שלך" : "תוצאות (\(local.count))") {
                         ForEach(local, id: \.id) { f in row(f) }
@@ -108,6 +129,12 @@ struct FoodPickerSheet: View {
                 }
             }
             .sheet(item: $paywall) { f in PaywallView(highlight: f) }
+            .sheet(isPresented: $showMealPhoto) {
+                MealPhotoSheet { items in
+                    items.forEach(onPick)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { dismiss() }
+                }
+            }
             .sheet(isPresented: $showScanner) {
                 BarcodeScannerSheet { code in query = code }
             }
