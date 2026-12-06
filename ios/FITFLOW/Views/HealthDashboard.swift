@@ -208,6 +208,7 @@ struct HealthDashboard: View {
                 }
             }
             .frame(height: 180)
+            .chartReveal(bars: true)
         }
     }
 
@@ -241,6 +242,7 @@ struct HealthDashboard: View {
                 .chartXAxis { AxisMarks(values: .stride(by: .hour, count: 4)) { _ in AxisGridLine(); AxisValueLabel(format: .dateTime.hour(.twoDigits(amPM: .omitted))) } }
                 .chartYScale(domain: .automatic(includesZero: false))
                 .frame(height: 170)
+                .chartReveal(bars: true)
             }
             if let w = r.walkingHR {
                 Text("דופק ממוצע בהליכה: \(Int(w)) פעימות לדקה").font(.system(size: 13)).foregroundStyle(Theme.fg2)
@@ -274,6 +276,7 @@ struct HealthDashboard: View {
             .chartYScale(domain: floor...(hi + pad))
             .chartXAxis { AxisMarks(values: .stride(by: .day, count: 7)) { _ in AxisGridLine(); AxisValueLabel(format: .dateTime.day().month(.defaultDigits)) } }
             .frame(height: 140)
+            .chartReveal()
             Text("ממוצע 7 הימים האחרונים. \(note)").font(.system(size: 13)).foregroundStyle(Theme.fg2)
         }
     }
@@ -306,6 +309,7 @@ struct HealthDashboard: View {
                 }
             }
             .frame(height: 150)
+            .chartReveal(bars: true)
         }
     }
 

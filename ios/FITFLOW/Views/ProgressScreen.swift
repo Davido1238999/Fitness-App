@@ -30,7 +30,9 @@ struct ProgressScreen: View {
         return Card {
             HStack {
                 SectionTitle("משקל")
-                if let w = pts.last?.weight_kg { Text("\(w.clean) ק״ג").font(.system(size: 20, weight: .bold).monospacedDigit()) }
+                if let w = pts.last?.weight_kg {
+                    CountingText(value: w, format: { "\($0.round1.clean) ק״ג" }).font(.system(size: 20, weight: .bold).monospacedDigit())
+                }
             }
             if pts.count >= 2 {
                 Chart {
@@ -44,6 +46,7 @@ struct ProgressScreen: View {
                 }
                 .chartYScale(domain: .automatic(includesZero: false))
                 .frame(height: 180)
+                .chartReveal()
                 if let first = pts.first?.weight_kg, let last = pts.last?.weight_kg {
                     let diff = (last - first).round1
                     Text("\(diff > 0 ? "+" : "")\(diff.clean) ק״ג מאז \(Clock.shortHe(pts.first!.date))").font(.system(size: 13)).foregroundStyle(Theme.fg2)
@@ -68,6 +71,7 @@ struct ProgressScreen: View {
                 if let target { RuleMark(y: .value("יעד", target)).foregroundStyle(Theme.fg3).lineStyle(StrokeStyle(dash: [4])) }
             }
             .frame(height: 150)
+            .chartReveal(bars: true)
         }
     }
 
@@ -92,6 +96,8 @@ struct ProgressScreen: View {
                     }
                     .chartYScale(domain: .automatic(includesZero: false))
                     .frame(height: 160)
+                    .chartReveal()
+                    .id(selected)
                     Text("1RM משוער לפי נוסחת Epley. בתרגילי משקל גוף מוצגות חזרות.").font(.system(size: 12)).foregroundStyle(Theme.fg3)
                 }
             }

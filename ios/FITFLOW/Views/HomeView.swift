@@ -94,7 +94,7 @@ struct NutritionSummary: View {
         let p = app.profile
         Card {
             HStack(alignment: .firstTextBaseline) {
-                Text("\(Int(c.calories))").font(.system(size: 40, weight: .bold).monospacedDigit())
+                CountingText(value: c.calories).font(.system(size: 40, weight: .bold).monospacedDigit())
                 Text(p?.calorie_target.map { "מתוך \($0) קלוריות" } ?? "קלוריות").foregroundStyle(Theme.fg2)
                 Spacer()
                 if let t = p?.calorie_target {

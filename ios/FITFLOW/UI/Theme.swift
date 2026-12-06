@@ -42,6 +42,7 @@ struct Card<Content: View>: View {
             .padding(padding)
             .background(Theme.s1, in: RoundedRectangle(cornerRadius: Theme.rCard, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: Theme.rCard, style: .continuous).stroke(Theme.line, lineWidth: 1))
+            .cardMotion()
     }
 }
 
@@ -113,7 +114,8 @@ struct PrimaryButtonStyle: ButtonStyle {
             .frame(maxWidth: .infinity, minHeight: 48)
             .foregroundStyle(Theme.limeInk)
             .background(Theme.lime.opacity(configuration.isPressed ? 0.8 : 1), in: RoundedRectangle(cornerRadius: Theme.rControl, style: .continuous))
-            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.spring(duration: 0.25, bounce: 0.4), value: configuration.isPressed)
     }
 }
 
@@ -126,6 +128,8 @@ struct SecondaryButtonStyle: ButtonStyle {
             .frame(minHeight: 44)
             .foregroundStyle(tint)
             .background(Theme.s2.opacity(configuration.isPressed ? 0.7 : 1), in: RoundedRectangle(cornerRadius: Theme.rControl, style: .continuous))
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.spring(duration: 0.25, bounce: 0.4), value: configuration.isPressed)
             .overlay(RoundedRectangle(cornerRadius: Theme.rControl, style: .continuous).stroke(Theme.line, lineWidth: 1))
     }
 }
@@ -139,7 +143,8 @@ struct DangerButtonStyle: ButtonStyle {
             .foregroundStyle(.white.opacity(configuration.isPressed ? 0.85 : 1))
             .background(configuration.isPressed ? Theme.dangerPressed : Theme.danger, in: RoundedRectangle(cornerRadius: Theme.rControl, style: .continuous))
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
-            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.spring(duration: 0.25, bounce: 0.4), value: configuration.isPressed)
     }
 }
 
@@ -206,15 +211,23 @@ struct ProgressBar: View {
     var value: Double
     var target: Double
     var color: Color
+    @State private var fill: Double = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var fraction: Double { target > 0 ? min(1, value / target) : 0 }
     var body: some View {
         GeometryReader { g in
             ZStack(alignment: .leading) {
                 Capsule().fill(Theme.s3)
                 Capsule().fill(value > target * 1.05 && target > 0 ? Theme.danger : color)
-                    .frame(width: target > 0 ? g.size.width * min(1, value / target) : 0)
+                    .frame(width: g.size.width * fill)
             }
         }
         .frame(height: 6)
+        .onAppear {
+            if reduceMotion { fill = fraction; return }
+            withAnimation(.spring(duration: 1.0, bounce: 0.2).delay(0.2)) { fill = fraction }
+        }
+        .onChange(of: fraction) { _, f in withAnimation(.spring(duration: 0.6, bounce: 0.2)) { fill = f } }
     }
 }
 
