@@ -246,7 +246,7 @@ extension Snapshot {
     /// A compact summary of the user's own data for the coach: profile and targets, the
     /// last 14 days, weight trend, the active plan (with ids it may reference), recent
     /// sessions and records, and the exercises the user's equipment allows.
-    func coachContext(today: ISODate = Clock.today()) -> [String: Any] {
+    @MainActor func coachContext(today: ISODate = Clock.today()) -> [String: Any] {
         var ctx: [String: Any] = ["today": today, "weekday": Clock.weekdaysHe[Clock.weekday(today)]]
 
         if let p = profile {
@@ -317,6 +317,17 @@ extension Snapshot {
         }
         ctx["records_last_30_days"] = personal_records.filter { Clock.daysBetween($0.date, today) <= 30 }.prefix(15).map {
             ["exercise": exercise($0.exercise_id)?.name_he ?? $0.exercise_id, "kind": $0.kind, "weight_kg": $0.weight_kg, "reps": $0.reps, "date": $0.date]
+        }
+
+        if let h = Health.shared.lastReport, !h.isEmpty {
+            func avg(_ xs: [DayValue]) -> Double? { HealthReport.average(xs).map { ($0 * 10).rounded() / 10 } }
+            ctx["apple_health"] = compact([
+                "steps_avg_7d": avg(h.week), "steps_avg_prev_7d": avg(h.previousWeek),
+                "resting_hr_avg_7d": avg(Array(h.restingHR.suffix(7))), "resting_hr_avg_30d": avg(h.restingHR),
+                "hrv_ms_avg_7d": avg(Array(h.hrv.suffix(7))), "hrv_ms_avg_30d": avg(h.hrv),
+                "sleep_h_avg_7d": avg(h.sleep), "exercise_min_7d": Int(h.exerciseMin.reduce(0) { $0 + $1.value }),
+                "vo2max": h.vo2max.last.map { ($0.value * 10).rounded() / 10 }, "walking_hr": h.walkingHR.map { Int($0) },
+            ])
         }
 
         // Exercises the coach may swap in or add: those the user's equipment allows.

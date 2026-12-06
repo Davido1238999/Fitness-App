@@ -152,7 +152,7 @@ struct FoodPickerSheet: View {
                 Spacer()
                 VStack(alignment: .trailing, spacing: 0) {
                     Text("\(Int(f.kcal_100g))").font(.system(size: 17, weight: .bold).monospacedDigit()).foregroundStyle(Theme.lime)
-                    Text(f.unit_grams.map { "קק״ל/100ג׳ · יח׳ \(Int($0 * f.kcal_100g / 100))" } ?? "קק״ל/100ג׳").font(.system(size: 11)).foregroundStyle(Theme.fg3)
+                    Text(f.unit_grams.map { "קלוריות ל-100 ג׳ · \(Int($0 * f.kcal_100g / 100)) ליחידה" } ?? "קלוריות ל-100 ג׳").font(.system(size: 11)).foregroundStyle(Theme.fg3)
                 }
             }
         }
@@ -289,7 +289,7 @@ struct AmountSheet: View {
                 Card {
                     HStack(alignment: .firstTextBaseline) {
                         Text("\(Int(m.calories))").font(.system(size: 44, weight: .bold).monospacedDigit()).foregroundStyle(Theme.lime)
-                        Text("קק״ל").foregroundStyle(Theme.fg2)
+                        Text("קלוריות").foregroundStyle(Theme.fg2)
                         Spacer()
                         if let g = grams { Text("\(g.clean) ג׳").foregroundStyle(Theme.fg2) }
                     }

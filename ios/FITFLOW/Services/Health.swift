@@ -6,7 +6,7 @@ import HealthKit
 @MainActor
 final class Health {
     static let shared = Health()
-    private let store = HKHealthStore()
+    let store = HKHealthStore()
     var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
 
     private var readTypes: Set<HKObjectType> {
@@ -47,7 +47,7 @@ final class Health {
         }
     }
 
-    private func sleepHours(night day: ISODate) async -> Double? {
+    func sleepHours(night day: ISODate) async -> Double? {
         guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else { return nil }
         let end = Clock.at(day, "12:00")
         let start = end.addingTimeInterval(-24 * 3600)
@@ -93,6 +93,7 @@ final class Health {
                 app.saveMeasurement(m)
             }
         }
+        await updateWidgets(stepGoal: Int(app.profile?.habit_targets["steps"] ?? 8000))
     }
 
     func saveWeight(_ kg: Double, date: ISODate) async {

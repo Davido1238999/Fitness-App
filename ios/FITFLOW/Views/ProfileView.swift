@@ -52,7 +52,7 @@ struct ProfileView: View {
                 Section("Apple Health") {
                     if Health.shared.isAvailable {
                         Toggle("סנכרון עם Apple Health", isOn: Binding(get: { healthOn }, set: { v in
-                            if v { Task { healthOn = await Health.shared.requestAccess(); await Health.shared.sync(into: app) } }
+                            if v { Task { healthOn = await Health.shared.requestAccess(); Health.shared.startBackgroundUpdates(); await Health.shared.sync(into: app) } }
                             else { UserDefaults.standard.set(false, forKey: "fitflow.health"); healthOn = false }
                         }))
                         Text("קורא צעדים, שינה, משקל וקלוריות בפעילות. כותב שקילות ואימונים.").font(.system(size: 12)).foregroundStyle(Theme.fg3)
@@ -132,7 +132,7 @@ struct TargetsSheet: View {
                     Picker("מין (לחישוב בלבד)", selection: $male) { Text("זכר").tag(true); Text("נקבה").tag(false) }.pickerStyle(.segmented)
                     if let p = app.profile, let s = Targets.suggest(p, male: male) {
                         Text("BMR \(s.bmr) · TDEE \(s.tdee)").foregroundStyle(Theme.fg2)
-                        Text("הצעה: \(s.calories) קק״ל · ח \(s.protein) · פ \(s.carbs) · ש \(s.fat)").font(.system(size: 15, weight: .semibold))
+                        Text("הצעה: \(s.calories) קלוריות · ח \(s.protein) · פ \(s.carbs) · ש \(s.fat)").font(.system(size: 15, weight: .semibold))
                         Button("להשתמש בערכים האלה") { kcal = s.calories; protein = s.protein; carbs = s.carbs; fat = s.fat }
                     } else {
                         Text("כדי לחשב צריך גיל, גובה, משקל, רמת פעילות ומטרה בפרופיל.").foregroundStyle(Theme.fg2)

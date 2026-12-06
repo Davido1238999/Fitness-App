@@ -5,6 +5,11 @@ struct FitflowApp: App {
     @State private var app = AppStore()
     @Environment(\.scenePhase) private var phase
 
+    init() {
+        // Registered at every launch, including the background launches HealthKit makes for new samples.
+        Health.shared.startBackgroundUpdates()
+    }
+
     /// Debug builds only: `-paywallPreview` / `-mealPhotoPreview` open straight onto that screen, for screenshots.
     @ViewBuilder private var rootView: some View {
         #if DEBUG
@@ -13,6 +18,7 @@ struct FitflowApp: App {
         else if ProcessInfo.processInfo.arguments.contains("-coachPreview") { CoachView().onAppear { CoachStore.shared.loadDemo() } }
         else if ProcessInfo.processInfo.arguments.contains("-coachIntroPreview") { CoachView() }
         else if ProcessInfo.processInfo.arguments.contains("-widgetPreview") { WidgetGallery() }
+        else if ProcessInfo.processInfo.arguments.contains("-healthPreview") { NavigationStack { HealthDashboard(preview: .sample) } }
         else { RootView() }
         #else
         RootView()

@@ -10,6 +10,7 @@ struct ProgressScreen: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    NavigationLink { HealthDashboard() } label: { HealthEntryCard() }.buttonStyle(.plain)
                     weightCard
                     caloriesCard
                     strengthCard
@@ -61,7 +62,7 @@ struct ProgressScreen: View {
             SectionTitle("קלוריות, 14 ימים")
             Chart {
                 ForEach(days, id: \.self) { d in
-                    BarMark(x: .value("יום", Clock.date(d), unit: .day), y: .value("קק״ל", app.data.consumed(d).calories))
+                    BarMark(x: .value("יום", Clock.date(d), unit: .day), y: .value("קלוריות", app.data.consumed(d).calories))
                         .foregroundStyle(target.map { app.data.consumed(d).calories > Double($0) * 1.05 ? Theme.danger : Theme.lime } ?? Theme.lime)
                 }
                 if let target { RuleMark(y: .value("יעד", target)).foregroundStyle(Theme.fg3).lineStyle(StrokeStyle(dash: [4])) }
@@ -162,5 +163,24 @@ struct MeasurementSheet: View {
             Spacer()
             TextField("—", text: numberBinding({ m[keyPath: kp] }, { m[keyPath: kp] = $0 })).keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 90)
         }
+    }
+}
+
+/// Entry to the health dashboard at the top of the progress tab.
+private struct HealthEntryCard: View {
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "heart.text.square.fill").font(.system(size: 26)).foregroundStyle(Theme.fat)
+                .frame(width: 48, height: 48).background(Theme.fat.opacity(0.14), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("בריאות וכושר").font(.system(size: 17, weight: .bold)).foregroundStyle(Theme.fg)
+                Text("צעדים, דופק, שינה וסיכום שבועי מ-Apple Health").font(.system(size: 13)).foregroundStyle(Theme.fg2)
+            }
+            Spacer()
+            Image(systemName: "chevron.left").foregroundStyle(Theme.fg3)
+        }
+        .padding(14)
+        .background(Theme.s1, in: RoundedRectangle(cornerRadius: Theme.rCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Theme.rCard, style: .continuous).stroke(Theme.line))
     }
 }

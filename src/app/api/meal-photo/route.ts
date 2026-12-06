@@ -33,7 +33,7 @@ const Out = z.object({
   notes: z.array(z.string()).describe("short Hebrew notes on what is uncertain, e.g. hidden oil or sauce; at most 3"),
 });
 
-const SYSTEM = `You estimate the nutrition of a meal from one photo for a Hebrew-speaking user in Israel.
+const SYSTEM = `You estimate the nutrition of a meal from one photo for a Hebrew-speaking user in Israel. Write the word קלוריות in full; never use the abbreviation קק״ל.
 - List each distinct food or drink you can see as its own item. Do not invent items that are not visible.
 - Estimate the portion from visual cues (plate size, cutlery, hands, packaging). Give grams, then calories and macros for that portion using standard nutrition values.
 - Account for visible cooking fat, sauces and dressings; if they are likely but not visible, say so in notes rather than adding them as items.

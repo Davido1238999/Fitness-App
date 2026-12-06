@@ -85,7 +85,7 @@ struct MealCard: View {
                 Text(meal.time).font(.system(size: 15, weight: .bold).monospacedDigit()).foregroundStyle(Theme.lime)
                 Text(meal.name).font(.system(size: 16, weight: .semibold))
                 Spacer()
-                Text("\(Int(foods.totalMacros.calories)) קק״ל").font(.system(size: 14).monospacedDigit()).foregroundStyle(Theme.fg2)
+                Text("\(Int(foods.totalMacros.calories)) קלוריות").font(.system(size: 14).monospacedDigit()).foregroundStyle(Theme.fg2)
             }
             if !meal.days.isEmpty {
                 Text("רק בימים: " + meal.days.sorted().map { Clock.weekdaysShort[$0] }.joined(separator: " ")).font(.system(size: 12)).foregroundStyle(Theme.fg3)
@@ -118,7 +118,7 @@ struct TodayLog: View {
                         HStack {
                             Text(title).font(.system(size: 15, weight: .semibold))
                             Spacer()
-                            Text("\(Int(log.items.totalMacros.calories)) קק״ל").monospacedDigit().foregroundStyle(Theme.fg2)
+                            Text("\(Int(log.items.totalMacros.calories)) קלוריות").monospacedDigit().foregroundStyle(Theme.fg2)
                             Button { app.remove(\.nutrition_logs, .nutrition_logs, ids: [log.id]) } label: { Image(systemName: "trash").foregroundStyle(Theme.fg3) }
                         }
                         Text(log.items.map(\.name).joined(separator: ", ")).font(.system(size: 13)).foregroundStyle(Theme.fg3)
@@ -165,8 +165,8 @@ struct MealEditorSheet: View {
                                 TextField("כמות", text: numberBinding({ f.quantity }, { f.quantity = $0 ?? 0 })).keyboardType(.decimalPad).frame(width: 60)
                                 Text(Labels.unit(f.unit)).foregroundStyle(Theme.fg2)
                                 Spacer()
-                                TextField("קק״ל", text: numberBinding({ f.calories }, { f.calories = $0 ?? 0; f.source = .user })).keyboardType(.decimalPad).frame(width: 60)
-                                Text("קק״ל").foregroundStyle(Theme.fg3)
+                                TextField("קלוריות", text: numberBinding({ f.calories }, { f.calories = $0 ?? 0; f.source = .user })).keyboardType(.decimalPad).frame(width: 60)
+                                Text("קלוריות").foregroundStyle(Theme.fg3)
                             }
                             .font(.system(size: 14))
                         }
@@ -237,7 +237,7 @@ struct ImportMenuSheet: View {
                         ForEach(notes, id: \.self) { Text($0).font(.system(size: 13)).foregroundStyle(Theme.carbs) }
                         ForEach(drafts) { m in
                             Card {
-                                HStack { Text(m.time).bold().foregroundStyle(Theme.lime); Text(m.name).bold(); Spacer(); Text("\(Int(m.items.map(\.macros).reduce(Macros(), +).calories)) קק״ל").foregroundStyle(Theme.fg2) }
+                                HStack { Text(m.time).bold().foregroundStyle(Theme.lime); Text(m.name).bold(); Spacer(); Text("\(Int(m.items.map(\.macros).reduce(Macros(), +).calories)) קלוריות").foregroundStyle(Theme.fg2) }
                                 ForEach(m.items) { f in
                                     HStack { Text(f.name); SourceBadge(source: f.source); Spacer(); Text("\(f.quantity.clean) \(Labels.unit(f.unit))").foregroundStyle(Theme.fg2); Text("\(Int(f.macros.calories))").foregroundStyle(Theme.fg3) }
                                         .font(.system(size: 14))

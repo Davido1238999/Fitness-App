@@ -71,8 +71,8 @@ private extension WidgetSummary {
         return abs(left).formatted()
     }
     var leftLabel: String {
-        guard let left else { return "קק״ל היום" }
-        return left >= 0 ? "קק״ל נשארו" : "קק״ל מעל היעד"
+        guard let left else { return "קלוריות היום" }
+        return left >= 0 ? "קלוריות נשארו" : "קלוריות מעל היעד"
     }
 }
 
@@ -203,7 +203,7 @@ private struct StatusRow: View {
                 Spacer(minLength: 0)
             } else {
                 Image(systemName: s.restDay ? "moon.zzz.fill" : "flame.fill").foregroundStyle(W.lime)
-                Text(s.restDay ? "יום מנוחה" : "\(Int(s.kcal).formatted()) קק״ל נאכלו").foregroundStyle(W.fg)
+                Text(s.restDay ? "יום מנוחה" : "\(Int(s.kcal).formatted()) קלוריות נאכלו").foregroundStyle(W.fg)
                 Spacer(minLength: 0)
             }
         }

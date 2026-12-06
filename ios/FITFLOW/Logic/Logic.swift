@@ -88,7 +88,7 @@ enum Schedule {
             let foods = s.foods(of: meal.id)
             let kcal = Int(foods.totalMacros.calories.rounded())
             let names = foods.prefix(3).map(\.name).joined(separator: ", ") + (foods.count > 3 ? " ועוד" : "")
-            let detail = foods.isEmpty ? "אין מזונות בארוחה" : names + (kcal > 0 ? ", \(kcal) קק״ל" : "")
+            let detail = foods.isEmpty ? "אין מזונות בארוחה" : names + (kcal > 0 ? ", \(kcal) קלוריות" : "")
             return TimelineItem(key: key, kind: .meal, title: meal.name, detail: detail, time: time, plannedTime: meal.time,
                                 status: status(time, done: log?.status == "eaten", skipped: log?.status == "skipped",
                                                snoozedUntil: log?.status == "snoozed" ? log?.snoozed_until : nil),

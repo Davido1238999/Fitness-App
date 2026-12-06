@@ -52,7 +52,12 @@ struct TodayWidget: Widget {
 
 @main
 struct FITFLOWWidgetsBundle: WidgetBundle {
-    var body: some Widget { TodayWidget() }
+    var body: some Widget {
+        TodayWidget()
+        StepsWidget()
+        StepsWeekWidget()
+        HeartWidget()
+    }
 }
 
 #Preview(as: .systemMedium) {

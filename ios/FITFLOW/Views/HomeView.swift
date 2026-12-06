@@ -95,7 +95,7 @@ struct NutritionSummary: View {
         Card {
             HStack(alignment: .firstTextBaseline) {
                 Text("\(Int(c.calories))").font(.system(size: 40, weight: .bold).monospacedDigit())
-                Text(p?.calorie_target.map { "מתוך \($0) קק״ל" } ?? "קק״ל").foregroundStyle(Theme.fg2)
+                Text(p?.calorie_target.map { "מתוך \($0) קלוריות" } ?? "קלוריות").foregroundStyle(Theme.fg2)
                 Spacer()
                 if let t = p?.calorie_target {
                     let left = t - Int(c.calories)
@@ -252,7 +252,7 @@ struct MealLogSheet: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 HStack { Text(it.name); SourceBadge(source: it.source) }
-                                Text("\(it.quantity.clean) \(Labels.unit(it.unit)), \(Int(it.calories)) קק״ל").font(.system(size: 13)).foregroundStyle(Theme.fg2)
+                                Text("\(it.quantity.clean) \(Labels.unit(it.unit)), \(Int(it.calories)) קלוריות").font(.system(size: 13)).foregroundStyle(Theme.fg2)
                             }
                             Spacer()
                             Stepper("", onIncrement: { scale(i, 1.25) }, onDecrement: { scale(i, 0.8) }).labelsHidden()

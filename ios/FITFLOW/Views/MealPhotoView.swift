@@ -97,7 +97,7 @@ struct MealPhotoSheet: View {
                         .font(.system(size: 48, weight: .bold, design: .rounded).monospacedDigit())
                         .foregroundStyle(Theme.lime)
                         .contentTransition(.numericText(value: total.calories))
-                    Text("קק״ל").foregroundStyle(Theme.fg2)
+                    Text("קלוריות").foregroundStyle(Theme.fg2)
                     Spacer()
                     SourceBadge(source: .ai_estimate)
                 }
@@ -122,7 +122,7 @@ struct MealPhotoSheet: View {
                 onAdd(items.filter(\.included).map(\.logged))
                 dismiss()
             } label: {
-                Text("הוספה ליומן · \(Int(total.calories)) קק״ל").frame(maxWidth: .infinity)
+                Text("הוספה ליומן · \(Int(total.calories)) קלוריות").frame(maxWidth: .infinity)
             }
             .buttonStyle(.primary)
             .disabled(!items.contains(where: \.included))
@@ -250,7 +250,7 @@ private struct ItemRow: View {
                     .font(.system(size: 17, weight: .bold).monospacedDigit())
                     .foregroundStyle(Theme.fg)
                     .contentTransition(.numericText(value: item.macros.calories))
-                Text("קק״ל").font(.system(size: 12)).foregroundStyle(Theme.fg3)
+                Text("קלוריות").font(.system(size: 12)).foregroundStyle(Theme.fg3)
             }
             HStack(spacing: 12) {
                 stepButton("minus", -step)

@@ -27,7 +27,7 @@ const Out = z.object({
   }).nullable().describe("only when the user asks to change daily targets; otherwise null"),
 });
 
-const SYSTEM = `You are the assistant inside FITFLOW, a personal fitness and nutrition app. Reply in Hebrew.
+const SYSTEM = `You are the assistant inside FITFLOW, a personal fitness and nutrition app. Reply in Hebrew. Write the word קלוריות in full; never use the abbreviation קק״ל.
 Ground rules:
 - facts: only what the provided data shows. Quote numbers and dates. If the data does not answer the question, say so in missing rather than guessing.
 - advice: general, widely accepted guidance, clearly separate from facts. No diagnoses, no medication or supplement dosing, no extreme diets. Suggest a professional for pain, injury or medical conditions.

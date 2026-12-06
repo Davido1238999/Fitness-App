@@ -170,7 +170,7 @@ struct MacroRow: View {
     var macros: Macros
     var body: some View {
         HStack(spacing: 10) {
-            Text("\(Int(macros.calories)) קק״ל").foregroundStyle(Theme.fg)
+            Text("\(Int(macros.calories)) קלוריות").foregroundStyle(Theme.fg)
             Text("ח \(macros.protein_g.clean)").foregroundStyle(Theme.protein)
             Text("פ \(macros.carbs_g.clean)").foregroundStyle(Theme.carbs)
             Text("ש \(macros.fat_g.clean)").foregroundStyle(Theme.fat)
