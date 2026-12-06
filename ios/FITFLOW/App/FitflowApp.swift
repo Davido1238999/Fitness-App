@@ -27,6 +27,7 @@ struct FitflowApp: App {
         else if ProcessInfo.processInfo.arguments.contains("-coachIntroPreview") { CoachView() }
         else if ProcessInfo.processInfo.arguments.contains("-livePreview") { LivePreview() }
         else if ProcessInfo.processInfo.arguments.contains("-planBuilderPreview") { PlanBuilderView() }
+        else if let i = ProcessInfo.processInfo.arguments.firstIndex(of: "-pagePreview") { DebugPage(name: ProcessInfo.processInfo.arguments[i + 1]) }
         else if ProcessInfo.processInfo.arguments.contains("-smokePreview") { NavigationStack { SmokingView() } }
         else if ProcessInfo.processInfo.arguments.contains("-mealRemindersPreview") { RemindersPreview() }
         else if ProcessInfo.processInfo.arguments.contains("-widgetPreview") { WidgetGallery() }

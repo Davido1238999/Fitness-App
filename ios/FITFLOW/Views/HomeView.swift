@@ -9,6 +9,7 @@ struct HomeView: View {
     @State private var timeEdit: TimelineItem?
     @State private var mealDetail: Meal?
     @State private var showExtra = false
+    @State private var workoutDetail: ID?
 
     var body: some View {
         let items = Schedule.timeline(app.data, date: date)
@@ -30,9 +31,9 @@ struct HomeView: View {
                             .background(Theme.lime, in: RoundedRectangle(cornerRadius: Theme.rCard))
                         }
                     }
-                    DailyRings(date: date)
+                    NavigationLink { RingsDetailView(date: date) } label: { DailyRings(date: date) }.buttonStyle(.plain)
                     if date == Clock.today() { SmokeHomeCard() }
-                    NutritionSummary(date: date)
+                    NavigationLink { NutritionDayView(date: date) } label: { NutritionSummary(date: date) }.buttonStyle(.plain)
                     if date == Clock.today() && CoachStore.shared.checkinDue { CoachTeaser(onTap: openCoach) }
                     if !resched.proposals.isEmpty || resched.note != nil {
                         RescheduleCard(date: date, proposals: resched.proposals, note: resched.note)
@@ -43,7 +44,7 @@ struct HomeView: View {
                     }
                     ForEach(items) { it in
                         TimelineRow(item: it, isNext: it.key == next?.key, date: date,
-                                    onTime: { timeEdit = it }, onOpen: { if let m = it.meal { mealDetail = m } },
+                                    onTime: { timeEdit = it }, onOpen: { if let m = it.meal { mealDetail = m } else if let d = it.day { workoutDetail = d.id } },
                                     onStart: { app.startWorkout(it.day); openLive() })
                     }
                     WaterCard(date: date)
@@ -54,6 +55,11 @@ struct HomeView: View {
             .background(Theme.bg)
             .toolbar(.hidden, for: .navigationBar)
             .refreshable { await app.reload() }
+            .navigationDestination(item: $workoutDetail) { id in
+                if let d = app.data.workout_days.first(where: { $0.id == id }) {
+                    WorkoutDayPage(day: d) { if app.data.openSession == nil { app.startWorkout(d) }; openLive() }
+                }
+            }
             .sheet(item: $timeEdit) { it in TimeEditSheet(item: it, date: date) }
             .sheet(item: $mealDetail) { m in MealLogSheet(meal: m, date: date) }
             .sheet(isPresented: $showExtra) { FoodPickerSheet(title: "מה אכלת?") { item in app.logExtraFood(item, date: date) } }
@@ -315,15 +321,23 @@ struct RescheduleCard: View {
 struct WaterCard: View {
     @Environment(AppStore.self) private var app
     var date: ISODate
+    var linked = true
     var body: some View {
         let ml = app.data.water(date)
         let goal = app.profile?.water_goal_ml ?? 2500
         Card {
-            HStack {
-                Image(systemName: "drop.fill").foregroundStyle(Theme.water)
-                Text("שתייה").font(.system(size: 16, weight: .semibold))
-                Spacer()
-                Text("\(ml) / \(goal) מ״ל").monospacedDigit().foregroundStyle(Theme.fg2)
+            if linked {
+                NavigationLink { WaterDetailView(date: date) } label: {
+                    MoreHeader(icon: "drop.fill", title: "שתייה", color: Theme.water, trailing: "\(ml) / \(goal) מ״ל")
+                }
+                .buttonStyle(.plain)
+            } else {
+                HStack {
+                    Image(systemName: "drop.fill").foregroundStyle(Theme.water)
+                    Text("שתייה").font(.system(size: 16, weight: .semibold))
+                    Spacer()
+                    Text("\(ml) / \(goal) מ״ל").monospacedDigit().foregroundStyle(Theme.fg2)
+                }
             }
             ProgressBar(value: Double(ml), target: Double(goal), color: Theme.water)
             HStack {
@@ -355,15 +369,17 @@ struct HabitsCard: View {
     }
     private func row(_ key: String, _ name: String, _ icon: String, target: Double?) -> some View {
         let v = app.habit(key, date: date)
-        return Button { editing = key; value = v.map { $0.clean } ?? "" } label: {
+        return NavigationLink { HabitDetailView(key: key, name: name, icon: icon, date: date) } label: {
             HStack {
                 Image(systemName: icon).frame(width: 22).foregroundStyle(Theme.fg3)
                 Text(name)
                 Spacer()
                 Text(v.map { $0.clean } ?? "—").monospacedDigit()
                 if let target { Text("/ \(target.clean)").foregroundStyle(Theme.fg3) }
+                Image(systemName: "chevron.left").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.fg3)
             }
             .font(.system(size: 15))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
