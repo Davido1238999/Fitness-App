@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { errorResponse, structured } from "@/lib/server/claude";
+import { entitlementResponse, requirePro } from "@/lib/server/entitlement";
 
 /*
  * Fitness assistant. Answers from a summary of the user's own data that the
@@ -39,6 +40,11 @@ export async function POST(req: Request) {
     body = Input.parse(await req.json());
   } catch {
     return Response.json({ error: "בקשה לא תקינה" }, { status: 400 });
+  }
+  try {
+    await requirePro(req);
+  } catch (e) {
+    return entitlementResponse(e) ?? errorResponse(e);
   }
   const history = body.history.map((h) => `${h.role === "user" ? "User" : "Assistant"}: ${h.text}`).join("\n");
   const text = `<user_data>\n${JSON.stringify(body.context)}\n</user_data>\n${history ? `<previous_turns>\n${history}\n</previous_turns>\n` : ""}Question: ${body.question}`;

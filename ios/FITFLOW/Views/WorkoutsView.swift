@@ -1,0 +1,338 @@
+import SwiftUI
+import UIKit
+import PhotosUI
+import UniformTypeIdentifiers
+
+struct WorkoutsView: View {
+    @Environment(AppStore.self) private var app
+    var openLive: () -> Void
+    @State private var showImport = false
+    @State private var editDay: WorkoutDay?
+    @State private var askNew = false
+    @State private var newName = ""
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    if let plan = app.data.activeWorkoutPlan {
+                        planHeader(plan)
+                        ForEach(0..<7, id: \.self) { wd in dayRow(plan: plan, weekday: wd) }
+                        let unscheduled = app.data.workout_days.filter { $0.plan_id == plan.id && $0.weekday == nil }
+                        if !unscheduled.isEmpty {
+                            SectionTitle("לא משובצים")
+                            ForEach(unscheduled) { d in dayCard(d) }
+                        }
+                    } else {
+                        Card {
+                            EmptyState(icon: "dumbbell", title: "אין תוכנית אימון פעילה", text: "ייבא את התוכנית מהמאמן, או בנה אחת מאפס.")
+                            Button("ייבוא תוכנית") { showImport = true }.buttonStyle(.primary)
+                            Button("תוכנית ריקה") { askNew = true }.buttonStyle(.secondary)
+                        }
+                    }
+                    templates
+                    NavigationLink { ExerciseLibraryView() } label: {
+                        Card { HStack { Image(systemName: "figure.strengthtraining.traditional"); Text("ספריית תרגילים"); Spacer(); Image(systemName: "chevron.left").foregroundStyle(Theme.fg3) } }
+                    }
+                    .buttonStyle(.plain)
+                    Button { app.startWorkout(nil); openLive() } label: { Label("אימון חופשי", systemImage: "play.fill") }.buttonStyle(.secondary)
+                }
+                .padding(16)
+            }
+            .background(Theme.bg)
+            .navigationTitle("אימונים")
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Menu {
+                        Button { showImport = true } label: { Label("ייבוא תוכנית", systemImage: "doc.text.viewfinder") }
+                        Button { askNew = true } label: { Label("תוכנית ריקה חדשה", systemImage: "plus") }
+                    } label: { Image(systemName: "plus") }
+                }
+            }
+            .sheet(isPresented: $showImport) { if Subscriptions.shared.isPro { ImportWorkoutSheet() } else { PaywallView(highlight: .smartImport) } }
+            .sheet(item: $editDay) { d in DayEditorView(day: d) }
+            .alert("תוכנית חדשה", isPresented: $askNew) {
+                TextField("שם", text: $newName)
+                Button("יצירה") { app.createWorkoutPlan(name: newName.isEmpty ? "התוכנית שלי" : newName, drafts: []); newName = "" }
+                Button("ביטול", role: .cancel) {}
+            }
+        }
+    }
+
+    private func planHeader(_ plan: WorkoutPlan) -> some View {
+        let plans = app.data.workout_plans.filter { !$0.is_template }
+        return SectionTitle(plan.name, trailing: AnyView(Menu {
+            ForEach(plans) { p in Button(p.name + (p.is_active ? " ✓" : "")) { app.setActiveWorkoutPlan(p.id) } }
+            Divider()
+            Button("מחיקת התוכנית", role: .destructive) { app.deleteWorkoutPlan(plan.id) }
+        } label: { Image(systemName: "ellipsis.circle") }))
+    }
+
+    @ViewBuilder private func dayRow(plan: WorkoutPlan, weekday: Int) -> some View {
+        if let d = app.data.workout_days.first(where: { $0.plan_id == plan.id && $0.weekday == weekday }) {
+            dayCard(d)
+        } else {
+            HStack {
+                Text(Clock.weekdaysHe[weekday]).foregroundStyle(Theme.fg3)
+                Spacer()
+                Button("הוספת אימון") {
+                    let d = WorkoutDay(id: newID(), user_id: app.userId, plan_id: plan.id, weekday: weekday, name: "אימון \(Clock.weekdaysShort[weekday])",
+                                       muscle_groups: [], est_minutes: 10, time: "18:00", is_rest: false, sort: weekday)
+                    app.upsert(\.workout_days, .workout_days, d)
+                    editDay = d
+                }
+                .font(.system(size: 14))
+            }
+            .padding(.horizontal, 14).padding(.vertical, 10)
+            .overlay(RoundedRectangle(cornerRadius: Theme.rCard).stroke(Theme.line, style: StrokeStyle(lineWidth: 1, dash: [4])))
+        }
+    }
+
+    private func dayCard(_ d: WorkoutDay) -> some View {
+        let exs = app.data.dayExercises(d.id)
+        let isToday = d.weekday == Clock.weekday(Clock.today())
+        return Button { editDay = d } label: {
+            Card {
+                HStack {
+                    Text(d.weekday.map { Clock.weekdaysHe[$0] } ?? "—").font(.system(size: 13)).foregroundStyle(isToday ? Theme.lime : Theme.fg3)
+                    if let t = d.time { Text(t).font(.system(size: 13).monospacedDigit()).foregroundStyle(Theme.fg3) }
+                    Spacer()
+                    if !d.is_rest { Text("\(exs.count) תרגילים · \(d.est_minutes) דק׳").font(.system(size: 13)).foregroundStyle(Theme.fg2) }
+                }
+                Text(d.is_rest ? "מנוחה" : d.name).font(.system(size: 17, weight: .semibold))
+                if !d.is_rest && !exs.isEmpty {
+                    Text(exs.prefix(4).compactMap { app.data.exercise($0.exercise_id)?.name_he }.joined(separator: " · ") + (exs.count > 4 ? " …" : ""))
+                        .font(.system(size: 13)).foregroundStyle(Theme.fg3).lineLimit(2)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            Menu("העברה ליום") { ForEach(0..<7, id: \.self) { wd in Button(Clock.weekdaysHe[wd]) { app.moveWorkoutDay(d.id, to: wd) } } }
+            Button("שמירה כתבנית") { app.duplicateDay(d.id, planId: d.plan_id, weekday: nil, asTemplateName: d.name) }
+            Button("מחיקה", role: .destructive) {
+                app.remove(\.workout_day_exercises, .workout_day_exercises, ids: exs.map(\.id))
+                app.remove(\.workout_days, .workout_days, ids: [d.id])
+            }
+        }
+    }
+
+    @ViewBuilder private var templates: some View {
+        let tpls = app.data.workout_plans.filter(\.is_template)
+        if !tpls.isEmpty, let plan = app.data.activeWorkoutPlan {
+            SectionTitle("תבניות")
+            ForEach(tpls) { t in
+                ForEach(app.data.workout_days.filter { $0.plan_id == t.id }) { d in
+                    HStack {
+                        Text(d.name)
+                        Spacer()
+                        Menu("הוספה לתוכנית") {
+                            ForEach(0..<7, id: \.self) { wd in Button(Clock.weekdaysHe[wd]) { app.duplicateDay(d.id, planId: plan.id, weekday: wd) } }
+                        }
+                        .font(.system(size: 14))
+                    }
+                    .padding(12).background(Theme.s1, in: RoundedRectangle(cornerRadius: Theme.rControl))
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Day editor
+
+struct DayEditorView: View {
+    @Environment(AppStore.self) private var app
+    @Environment(\.dismiss) private var dismiss
+    @State var day: WorkoutDay
+    @State private var items: [WorkoutDayExercise] = []
+    @State private var removed: [ID] = []
+    @State private var hasTime = true
+    @State private var time = Date()
+    @State private var showPicker = false
+    @State private var detail: Exercise?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    TextField("שם האימון", text: $day.name)
+                    Toggle("יום מנוחה", isOn: $day.is_rest)
+                    Picker("יום", selection: $day.weekday) {
+                        Text("לא משובץ").tag(Int?.none)
+                        ForEach(0..<7, id: \.self) { Text(Clock.weekdaysHe[$0]).tag(Int?.some($0)) }
+                    }
+                    Toggle("שעה קבועה", isOn: $hasTime)
+                    if hasTime { DatePicker("שעה", selection: $time, displayedComponents: .hourAndMinute) }
+                }
+                if !day.is_rest {
+                    Section {
+                        ForEach($items) { $e in
+                            let ex = app.data.exercise(e.exercise_id)
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack {
+                                    Text(ex?.name_he ?? "תרגיל").font(.system(size: 15, weight: .semibold))
+                                    Spacer()
+                                    if let ex { Button { detail = ex } label: { Image(systemName: "info.circle") }.buttonStyle(.borderless) }
+                                }
+                                HStack(spacing: 10) {
+                                    Stepper("\(e.sets) סטים", value: $e.sets, in: 1...10).fixedSize()
+                                    TextField("חזרות", text: $e.reps).frame(width: 64).textFieldStyle(.roundedBorder)
+                                }
+                                HStack(spacing: 10) {
+                                    TextField("משקל", text: numberBinding({ e.weight_kg }, { e.weight_kg = $0 })).keyboardType(.decimalPad).frame(width: 70).textFieldStyle(.roundedBorder)
+                                    Text("ק״ג").foregroundStyle(Theme.fg3)
+                                    Spacer()
+                                    Picker("מנוחה", selection: $e.rest_sec) { ForEach([30, 45, 60, 90, 120, 150, 180, 240], id: \.self) { Text("\($0) שנ׳").tag($0) } }
+                                }
+                            }
+                            .font(.system(size: 14))
+                        }
+                        .onMove { items.move(fromOffsets: $0, toOffset: $1) }
+                        .onDelete { idx in removed += idx.map { items[$0].id }; items.remove(atOffsets: idx) }
+                        Button { showPicker = true } label: { Label("הוספת תרגיל", systemImage: "plus") }
+                    } header: {
+                        Text("תרגילים · כ-\(Training.estimateMinutes(items.map { ($0.sets, $0.rest_sec) })) דק׳")
+                    }
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(Theme.bg)
+            .navigationTitle(day.name)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("ביטול") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button("שמירה") { save() } }
+                ToolbarItem(placement: .bottomBar) { EditButton() }
+            }
+            .onAppear {
+                items = app.data.dayExercises(day.id)
+                hasTime = day.time != nil
+                time = Clock.at(Clock.today(), day.time ?? "18:00")
+            }
+            .sheet(isPresented: $showPicker) {
+                ExercisePickerSheet { ex in
+                    if ex.isCustom, !app.data.exercises.contains(where: { $0.id == ex.id }) { app.upsert(\.exercises, .exercises, CustomExerciseRow(ex, owner: app.userId)) }
+                    items.append(WorkoutDayExercise(id: newID(), user_id: app.userId, workout_day_id: day.id, exercise_id: ex.id, sets: 3, reps: "8-12",
+                                                    weight_kg: nil, rest_sec: 90, sort: items.count, notes: nil))
+                }
+            }
+            .sheet(item: $detail) { ex in NavigationStack { ExerciseDetailView(exercise: ex) } }
+        }
+    }
+
+    private func save() {
+        day.time = hasTime && !day.is_rest ? Clock.hhmm(from: time) : nil
+        for i in items.indices { items[i].sort = i }
+        day.est_minutes = day.is_rest ? 0 : Training.estimateMinutes(items.map { ($0.sets, $0.rest_sec) })
+        let primary = Set(items.flatMap { app.data.exercise($0.exercise_id)?.primary ?? [] })
+        day.muscle_groups = Array(primary).sorted()
+        if let wd = day.weekday, var clash = app.data.workout_days.first(where: { $0.plan_id == day.plan_id && $0.weekday == wd && $0.id != day.id }) {
+            let old = app.data.workout_days.first { $0.id == day.id }?.weekday
+            clash.weekday = old
+            app.upsert(\.workout_days, .workout_days, clash)
+        }
+        app.upsert(\.workout_days, .workout_days, day)
+        app.upsert(\.workout_day_exercises, .workout_day_exercises, items)
+        app.remove(\.workout_day_exercises, .workout_day_exercises, ids: removed)
+        dismiss()
+    }
+}
+
+// MARK: - Import
+
+struct ImportWorkoutSheet: View {
+    @Environment(AppStore.self) private var app
+    @Environment(\.dismiss) private var dismiss
+    @State private var text = ""
+    @State private var file: Importer.File?
+    @State private var fileName: String?
+    @State private var photo: PhotosPickerItem?
+    @State private var showFiles = false
+    @State private var busy = false
+    @State private var error: String?
+    @State private var drafts: [DraftDay]?
+    @State private var notes: [String] = []
+    @State private var name = "תוכנית האימונים שלי"
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    if let drafts {
+                        Text("בדוק כל תרגיל לפני השמירה. תרגיל שלא זוהה בספרייה יישמר כתרגיל אישי.").font(.system(size: 14)).foregroundStyle(Theme.fg2)
+                        Field(label: "שם התוכנית", text: $name)
+                        ForEach(notes, id: \.self) { Text($0).font(.system(size: 13)).foregroundStyle(Theme.carbs) }
+                        ForEach(drafts) { d in
+                            Card {
+                                HStack {
+                                    Text(d.weekday.map { Clock.weekdaysHe[$0] } ?? "לא משובץ").foregroundStyle(Theme.lime)
+                                    Text(d.is_rest ? "מנוחה" : d.name).bold()
+                                    Spacer()
+                                    if let t = d.time { Text(t).foregroundStyle(Theme.fg2) }
+                                }
+                                ForEach(d.exercises) { e in
+                                    HStack {
+                                        Image(systemName: e.exercise_id == nil ? "questionmark.circle" : "checkmark.circle").foregroundStyle(e.exercise_id == nil ? Theme.carbs : Theme.lime)
+                                        Text(e.exercise_id.flatMap { app.data.exercise($0)?.name_he } ?? e.name)
+                                        Spacer()
+                                        Text("\(e.sets)×\(e.reps)" + (e.weight_kg.map { " · \($0.clean) ק״ג" } ?? "")).foregroundStyle(Theme.fg2)
+                                    }
+                                    .font(.system(size: 14))
+                                }
+                            }
+                        }
+                        Button("שמירה כתוכנית פעילה") {
+                            app.createWorkoutPlan(name: name, drafts: drafts, sourceText: text.isEmpty ? nil : text)
+                            app.show(.success, "התוכנית נשמרה")
+                            dismiss()
+                        }
+                        .buttonStyle(.primary)
+                        Button("התחלה מחדש") { self.drafts = nil }.buttonStyle(.secondary)
+                    } else {
+                        Text("הדבק את התוכנית, או בחר PDF או צילום.").foregroundStyle(Theme.fg2)
+                        TextEditor(text: $text).frame(minHeight: 200).scrollContentBackground(.hidden).padding(8)
+                            .background(Theme.s2, in: RoundedRectangle(cornerRadius: Theme.rControl))
+                        HStack {
+                            PhotosPicker(selection: $photo, matching: .images) { Label("צילום", systemImage: "photo") }.buttonStyle(.secondary)
+                            Button { showFiles = true } label: { Label("PDF", systemImage: "doc") }.buttonStyle(.secondary)
+                            if let fileName { Text(fileName).font(.system(size: 13)).foregroundStyle(Theme.fg2).lineLimit(1) }
+                        }
+                        if let error { Text(error).foregroundStyle(Theme.danger).font(.system(size: 14)) }
+                        Button(busy ? "קורא את התוכנית…" : "קריאת התוכנית") { run() }
+                            .buttonStyle(.primary).disabled(busy || (text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && file == nil))
+                    }
+                }
+                .padding(16)
+            }
+            .background(Theme.bg)
+            .navigationTitle("ייבוא תוכנית")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("סגירה") { dismiss() } } }
+            .onChange(of: photo) { _, item in
+                guard let item else { return }
+                Task {
+                    if let data = try? await item.loadTransferable(type: Data.self), let img = UIImage(data: data), let jpg = img.jpegData(compressionQuality: 0.8) {
+                        file = Importer.File(data: jpg, mediaType: "image/jpeg"); fileName = "צילום נבחר"
+                    }
+                }
+            }
+            .fileImporter(isPresented: $showFiles, allowedContentTypes: [.pdf]) { result in
+                guard case .success(let url) = result else { return }
+                let ok = url.startAccessingSecurityScopedResource()
+                defer { if ok { url.stopAccessingSecurityScopedResource() } }
+                if let data = try? Data(contentsOf: url) { file = Importer.File(data: data, mediaType: "application/pdf"); fileName = url.lastPathComponent }
+            }
+        }
+    }
+
+    private func run() {
+        busy = true; error = nil
+        Task {
+            do {
+                let r = try await Importer.importWorkout(text: text, file: file, library: app.data.allExercises)
+                if r.days.isEmpty { error = "לא נמצאו אימונים בטקסט." } else { drafts = r.days; notes = r.notes }
+            } catch { self.error = error.localizedDescription }
+            busy = false
+        }
+    }
+}

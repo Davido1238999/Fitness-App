@@ -56,7 +56,7 @@ export function isEstimate(source: NutritionSource) {
 export const SOURCE_LABEL: Record<NutritionSource, string> = {
   user: "הוזן ידנית",
   label: "לפי תווית",
-  usda: "ממוצע USDA, משוער",
+  usda: "ערך ממוצע ממאגר, משוער",
   openfoodfacts: "Open Food Facts, לאמת מול תווית",
   ai_estimate: "הערכת AI, לא מאומת",
   missing: "חסרים ערכים",

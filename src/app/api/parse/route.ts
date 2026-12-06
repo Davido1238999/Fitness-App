@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { errorResponse, structured } from "@/lib/server/claude";
+import { entitlementResponse, requirePro } from "@/lib/server/entitlement";
 
 /*
  * Turns a menu or a workout plan (text, PDF or photo) into structured data.
@@ -74,6 +75,11 @@ export async function POST(req: Request) {
     return Response.json({ error: "בקשה לא תקינה" }, { status: 400 });
   }
   if (!body.text && !body.file) return Response.json({ error: "לא נשלח תוכן" }, { status: 400 });
+  try {
+    await requirePro(req);
+  } catch (e) {
+    return entitlementResponse(e) ?? errorResponse(e);
+  }
   if (body.file && (body.file.data.length * 3) / 4 > MAX_BYTES) return Response.json({ error: "הקובץ גדול מ-12MB" }, { status: 413 });
 
   const content: Parameters<typeof structured>[0]["content"] = [];

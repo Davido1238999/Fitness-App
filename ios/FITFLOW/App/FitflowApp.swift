@@ -1,0 +1,146 @@
+import SwiftUI
+
+@main
+struct FitflowApp: App {
+    @State private var app = AppStore()
+    @Environment(\.scenePhase) private var phase
+
+    /// Debug builds only: `-paywallPreview` / `-mealPhotoPreview` open straight onto that screen, for screenshots.
+    @ViewBuilder private var rootView: some View {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-paywallPreview") { PaywallView() }
+        else if ProcessInfo.processInfo.arguments.contains("-mealPhotoPreview") { MealPhotoSheet { _ in } }
+        else if ProcessInfo.processInfo.arguments.contains("-coachPreview") { CoachView().onAppear { CoachStore.shared.loadDemo() } }
+        else if ProcessInfo.processInfo.arguments.contains("-coachIntroPreview") { CoachView() }
+        else { RootView() }
+        #else
+        RootView()
+        #endif
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            rootView
+                .environment(app)
+                .environment(\.layoutDirection, .rightToLeft)
+                .environment(\.locale, Locale(identifier: "he_IL"))
+                .preferredColorScheme(.dark)
+                .tint(Theme.lime)
+                .task { await app.start() }
+                .task { await Subscriptions.shared.start() }
+                .onChange(of: phase) { _, p in
+                    if p == .active, app.phase == .ready {
+                        Task {
+                            await app.reload()
+                            await Health.shared.sync(into: app)
+                        }
+                    }
+                }
+        }
+    }
+}
+
+struct RootView: View {
+    @Environment(AppStore.self) private var app
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            Theme.bg.ignoresSafeArea()
+            switch app.phase {
+            case .loading:
+                ProgressView().controlSize(.large)
+            case .needsAuth:
+                AuthView()
+            case .failed(let msg):
+                VStack(spacing: 16) {
+                    EmptyState(icon: "wifi.exclamationmark", title: "לא הצלחתי לטעון את הנתונים", text: msg)
+                    Button("נסה שוב") { Task { await app.reload() } }.buttonStyle(.primary).padding(.horizontal, 40)
+                    Button("עבוד על המכשיר בלבד") { Task { await app.configureCloud(nil) } }.buttonStyle(.secondary)
+                }
+                .padding()
+            case .ready:
+                if app.profile == nil { OnboardingView() } else { MainTabs() }
+            }
+            if let t = app.toast { ToastView(toast: t).padding(.bottom, 90).transition(.move(edge: .bottom).combined(with: .opacity)) }
+        }
+        .animation(.spring(duration: 0.3), value: app.toast?.id)
+        .foregroundStyle(Theme.fg)
+    }
+}
+
+struct ToastView: View {
+    @Environment(AppStore.self) private var app
+    var toast: Toast
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: toast.kind == .error ? "exclamationmark.triangle.fill" : toast.kind == .success ? "checkmark.circle.fill" : "info.circle.fill")
+                .foregroundStyle(toast.kind == .error ? Theme.danger : Theme.lime)
+            Text(toast.text).font(.system(size: 15)).lineLimit(3)
+            Spacer(minLength: 0)
+            if let label = toast.actionLabel, let action = toast.action {
+                Button(label) { action(); app.toast = nil }.font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.lime)
+            }
+        }
+        .padding(14)
+        .background(Theme.s3, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.line))
+        .padding(.horizontal, 16)
+        .onTapGesture { app.toast = nil }
+    }
+}
+
+struct MainTabs: View {
+    @Environment(AppStore.self) private var app
+    @State private var tab = 0
+    @State private var showLive = false
+    @State private var showPaywall = false
+
+    var body: some View {
+        TabView(selection: $tab) {
+            HomeView(openLive: { showLive = true }, openCoach: { tab = 2 }).tabItem { Label("היום", systemImage: "sun.max") }.tag(0)
+            NutritionView().tabItem { Label("תזונה", systemImage: "fork.knife") }.tag(1)
+            CoachView().tabItem { Label("מאמן", systemImage: "sparkles") }.tag(2)
+            WorkoutsView(openLive: { showLive = true }).tabItem { Label("אימונים", systemImage: "dumbbell") }.tag(3)
+            ProgressScreen().tabItem { Label("התקדמות", systemImage: "chart.line.uptrend.xyaxis") }.tag(4)
+        }
+        .fullScreenCover(isPresented: $showLive) { LiveWorkoutView() }
+        .sheet(isPresented: $showPaywall) { PaywallView() }
+        .task {
+            // Offer the free trial once, right after onboarding.
+            if !Subscriptions.shared.isPro && !UserDefaults.standard.bool(forKey: "fitflow.paywallOffered") {
+                UserDefaults.standard.set(true, forKey: "fitflow.paywallOffered")
+                try? await Task.sleep(for: .seconds(1.2))
+                showPaywall = true
+            }
+        }
+        .task {
+            _ = await Notifications.requestPermission()
+            await Notifications.reschedule(app.data)
+            await Health.shared.sync(into: app)
+        }
+    }
+}
+
+// MARK: - Onboarding
+
+struct OnboardingView: View {
+    @Environment(AppStore.self) private var app
+    @State private var name = ""
+    @State private var showCloud = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            Spacer()
+            Text("FITFLOW").font(.system(size: 44, weight: .heavy)).foregroundStyle(Theme.lime)
+            Text("תזונה, אימונים והתקדמות במקום אחד. התוכנית שלך נשארת שלך: האפליקציה לא משנה אותה בלי אישור.")
+                .font(.system(size: 17)).foregroundStyle(Theme.fg2)
+            Field(label: "איך לקרוא לך?", text: $name, placeholder: "שם")
+            Button("בוא נתחיל") { app.createProfile(name: name.trimmingCharacters(in: .whitespaces)) }
+                .buttonStyle(.primary).disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+            Button("יש לי כבר חשבון באתר") { showCloud = true }.buttonStyle(.secondary).frame(maxWidth: .infinity)
+            Spacer()
+        }
+        .padding(24)
+        .sheet(isPresented: $showCloud) { CloudSettingsView() }
+    }
+}
