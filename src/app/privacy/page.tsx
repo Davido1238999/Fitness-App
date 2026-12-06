@@ -26,7 +26,7 @@ const sections: { title: string; body: React.ReactNode }[] = [
       <>
         <p>
           פרופיל (שם, גיל, גובה, משקל, מטרות), תוכניות תזונה ואימונים, יומן אכילה, אימונים, מדידות, שתייה, תזכורות והרגלים.
-          באפליקציה ובאתר בלי חשבון, כל אלה נשמרים במכשיר בלבד.
+          בלי חשבון סנכרון, כל אלה נשמרים באייפון בלבד.
         </p>
         <p>
           אם מתחברים לחשבון לסנכרון, הנתונים נשמרים גם בשרת הנתונים של השירות (Supabase), וכל משתמש יכול לגשת רק לשורות של עצמו.
@@ -96,7 +96,7 @@ const sections: { title: string; body: React.ReactNode }[] = [
 export default function PrivacyPage() {
   return (
     <main className="mx-auto max-w-2xl px-6 py-16 text-fg">
-      <Link href="/" className="text-sm text-fg3 hover:text-fg2">FITFLOW</Link>
+      <Link href="/" className="text-sm text-fg3 hover:text-fg2">FITFLOW · תמיכה</Link>
       <h1 className="mt-6 text-4xl font-semibold tracking-tight">מדיניות פרטיות</h1>
       <p className="mt-3 text-sm text-fg3">עודכן לאחרונה: {UPDATED}</p>
       <div className="mt-12 space-y-10">

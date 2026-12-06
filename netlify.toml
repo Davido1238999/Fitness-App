@@ -10,7 +10,7 @@
 [[plugins]]
   package = "@netlify/plugin-nextjs"
 
-# The service worker must never be served stale.
+# Retires the old PWA service worker; must never be served stale.
 [[headers]]
   for = "/sw.js"
   [headers.values]

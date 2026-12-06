@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Barlow_Condensed, IBM_Plex_Sans_Hebrew } from "next/font/google";
 import "./globals.css";
-import { SmoothScroll } from "@/components/shell/SmoothScroll";
 
 const plex = IBM_Plex_Sans_Hebrew({
   variable: "--font-plex",
@@ -19,9 +18,8 @@ const barlow = Barlow_Condensed({
 
 export const metadata: Metadata = {
   title: "FITFLOW",
-  description: "ניהול אישי של תזונה, אימונים והתקדמות",
+  description: "תזונה, אימונים והתקדמות במקום אחד. אפליקציה לאייפון.",
   applicationName: "FITFLOW",
-  appleWebApp: { capable: true, title: "FITFLOW", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {
@@ -35,7 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="he" dir="rtl" className={`${plex.variable} ${barlow.variable} h-full antialiased`}>
       <body className="min-h-full">
-        <SmoothScroll>{children}</SmoothScroll>
+        {children}
       </body>
     </html>
   );
