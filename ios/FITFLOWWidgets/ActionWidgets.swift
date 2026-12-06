@@ -52,7 +52,7 @@ private struct SummaryBody<Content: View>: View {
         }
         .environment(\.layoutDirection, .rightToLeft)
         .environment(\.locale, Locale(identifier: "he_IL"))
-        .containerBackground(for: .widget) { W.bg }
+        .containerBackground(for: .widget) { WidgetBG() }
     }
 }
 
@@ -129,7 +129,7 @@ struct ScanWidget: Widget {
         StaticConfiguration(kind: "FITFLOWScan", provider: SummaryProvider()) { _ in
             ScanFamilyView()
                 .environment(\.layoutDirection, .rightToLeft)
-                .containerBackground(for: .widget) { W.bg }
+                .containerBackground(for: .widget) { WidgetBG() }
         }
         .configurationDisplayName("סריקה מהירה")
         .description("פותח ישר את סורק הברקוד כדי להוסיף מוצר ליומן, או את צילום הארוחה.")

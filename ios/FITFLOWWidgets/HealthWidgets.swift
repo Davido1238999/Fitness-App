@@ -33,7 +33,7 @@ private struct HealthWidgetBody<Content: View>: View {
         }
         .environment(\.layoutDirection, .rightToLeft)
         .environment(\.locale, Locale(identifier: "he_IL"))
-        .containerBackground(for: .widget) { W.bg }
+        .containerBackground(for: .widget) { WidgetBG() }
     }
 }
 

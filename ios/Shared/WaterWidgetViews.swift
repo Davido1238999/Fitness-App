@@ -19,7 +19,7 @@ private struct WaterButton: View {
                 Text("\(ml) מ״ל")
             }
             .font(.system(size: compact ? 12 : 13, weight: .bold))
-            .foregroundStyle(Color.black.opacity(0.85))
+            .foregroundStyle(Color.white)
             .frame(maxWidth: .infinity)
             .padding(.vertical, compact ? 7 : 9)
             .background(W.water, in: Capsule())

@@ -26,7 +26,7 @@ struct SmokeWidget: Widget {
             SmokeWidgetView(entry: entry)
                 .environment(\.layoutDirection, .rightToLeft)
                 .environment(\.locale, Locale(identifier: "he_IL"))
-                .containerBackground(for: .widget) { W.bg }
+                .containerBackground(for: .widget) { WidgetBG() }
         }
         .configurationDisplayName("עישון")
         .description("כמה סיגריות היום מול היעד, עם כפתור לסימון בלי לפתוח את האפליקציה.")

@@ -32,7 +32,7 @@ struct WaterWidget: Widget {
             WaterWidgetView(entry: entry)
                 .environment(\.layoutDirection, .rightToLeft)
                 .environment(\.locale, Locale(identifier: "he_IL"))
-                .containerBackground(for: .widget) { W.bg }
+                .containerBackground(for: .widget) { WidgetBG() }
         }
         .configurationDisplayName("מים")
         .description("כמה מים שתית היום, עם כפתור להוספת כוס בלי לפתוח את האפליקציה.")

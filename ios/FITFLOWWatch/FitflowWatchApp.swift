@@ -13,7 +13,8 @@ struct FitflowWatchApp: App {
 }
 
 enum WT {
-    static let lime = Color(red: 0.784, green: 0.961, blue: 0.259)
+    static let lime = Color(red: 0.878, green: 0.188, blue: 0.247)   // crimson accent
+    static let good = Color(red: 0.188, green: 0.769, blue: 0.420)
     static let water = Color(red: 0.325, green: 0.827, blue: 0.918)
     static let protein = Color(red: 0.490, green: 0.769, blue: 1.0)
     static let heart = Color(red: 1.0, green: 0.36, blue: 0.42)
@@ -42,6 +43,7 @@ struct WatchRoot: View {
                 if day.smokeToday != nil { SmokePage(day: day).tag(4) }
             }
             .tabViewStyle(.verticalPage)
+            .containerBackground(LinearGradient(colors: [Color(red: 0.45, green: 0.05, blue: 0.09), .black], startPoint: .top, endPoint: .center), for: .tabView)
         } else {
             VStack(spacing: 8) {
                 Image(systemName: "iphone.radiowaves.left.and.right").font(.system(size: 30)).foregroundStyle(WT.lime)

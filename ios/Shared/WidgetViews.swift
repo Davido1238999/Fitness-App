@@ -5,16 +5,29 @@ import WidgetKit
 // (-widgetPreview); the widget itself lives in FITFLOWWidgets.
 
 enum W {
-    static let bg = Color(red: 0.035, green: 0.039, blue: 0.043)
+    static let bg = Color(red: 0.043, green: 0.043, blue: 0.047)
     static let fg = Color(red: 0.953, green: 0.957, blue: 0.937)
     static let fg2 = Color(red: 0.953, green: 0.957, blue: 0.937).opacity(0.62)
     static let track = Color.white.opacity(0.1)
-    static let lime = Color(red: 0.784, green: 0.961, blue: 0.259)
+    /// The accent: crimson, as in the app.
+    static let lime = Color(red: 0.878, green: 0.188, blue: 0.247)
+    static let good = Color(red: 0.188, green: 0.769, blue: 0.420)
     static let protein = Color(red: 0.490, green: 0.769, blue: 1.0)
     static let carbs = Color(red: 0.957, green: 0.725, blue: 0.259)
     static let fat = Color(red: 1.0, green: 0.506, blue: 0.412)
     static let water = Color(red: 0.325, green: 0.827, blue: 0.918)
     static let over = Color(red: 1.0, green: 0.506, blue: 0.412)
+}
+
+/// Widget background: near black with the app's red glow in a corner.
+struct WidgetBG: View {
+    var body: some View {
+        ZStack {
+            W.bg
+            RadialGradient(colors: [Color(red: 0.55, green: 0.06, blue: 0.10).opacity(0.75), .clear],
+                           center: .topTrailing, startRadius: 0, endRadius: 220)
+        }
+    }
 }
 
 // MARK: - Timeline
@@ -57,7 +70,7 @@ struct TodayWidgetView: View {
                 NoDataView(family: family)
             }
         }
-        .containerBackground(for: .widget) { W.bg }
+        .containerBackground(for: .widget) { WidgetBG() }
     }
 }
 

@@ -78,7 +78,7 @@ private struct WorkoutNow: View {
             if let row = state.rowId {
                 Button(intent: LiveSetDoneIntent(rowId: row)) {
                     Label("סט בוצע", systemImage: "checkmark").font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(.black.opacity(0.85))
+                        .foregroundStyle(.white)
                         .padding(.horizontal, 14).padding(.vertical, 9)
                         .background(W.lime, in: Capsule())
                 }

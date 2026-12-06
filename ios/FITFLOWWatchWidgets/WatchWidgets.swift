@@ -34,7 +34,7 @@ struct DayProvider: TimelineProvider {
     }
 }
 
-private let lime = Color(red: 0.784, green: 0.961, blue: 0.259)
+private let lime = Color(red: 0.878, green: 0.188, blue: 0.247)
 private let water = Color(red: 0.325, green: 0.827, blue: 0.918)
 private func ltr(_ s: String) -> String { "\u{2066}\(s)\u{2069}" }
 private func liters(_ ml: Int) -> String { (Double(ml) / 1000).formatted(.number.precision(.fractionLength(0...1))) }
@@ -100,7 +100,7 @@ struct WatchWidgetView: View {
                     .gaugeStyle(.accessoryCircularCapacity).tint(lime).scaleEffect(0.8)
             }
         }
-        .containerBackground(for: .widget) { Color.black }
+        .containerBackground(for: .widget) { LinearGradient(colors: [Color(red: 0.35, green: 0.04, blue: 0.07), .black], startPoint: .top, endPoint: .bottom) }
     }
 
     private func circular(_ d: WatchDay) -> some View {
@@ -112,7 +112,7 @@ struct WatchWidgetView: View {
         .gaugeStyle(.accessoryCircular)
         .tint(lime)
         .widgetAccentable()
-        .containerBackground(for: .widget) { Color.black }
+        .containerBackground(for: .widget) { LinearGradient(colors: [Color(red: 0.35, green: 0.04, blue: 0.07), .black], startPoint: .top, endPoint: .bottom) }
     }
 
     private func corner(_ d: WatchDay) -> some View {
@@ -124,7 +124,7 @@ struct WatchWidgetView: View {
                 Gauge(value: min(1, d.kcalProgress)) { Text("") } currentValueLabel: { Text("\(d.kcalLeft ?? d.kcal)") }
                     .tint(lime)
             }
-            .containerBackground(for: .widget) { Color.black }
+            .containerBackground(for: .widget) { LinearGradient(colors: [Color(red: 0.35, green: 0.04, blue: 0.07), .black], startPoint: .top, endPoint: .bottom) }
     }
 }
 

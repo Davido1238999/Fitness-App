@@ -16,7 +16,7 @@ private struct Pill<I: AppIntent, Label: View>: View {
         Button(intent: intent) {
             label
                 .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(filled ? Color.black.opacity(0.85) : W.fg)
+                .foregroundStyle(filled ? Color.white : W.fg)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 8)
                 .background(filled ? tint : Color.white.opacity(0.1), in: Capsule())
@@ -102,7 +102,7 @@ private struct CurrentSet: View {
                     Text(timerInterval: Date()...end, countsDown: true).monospacedDigit().frame(maxWidth: 52)
                     Spacer(minLength: 0)
                     Button(intent: SetDoneIntent(rowId: row.id)) {
-                        Image(systemName: "checkmark").font(.system(size: 13, weight: .heavy)).foregroundStyle(.black.opacity(0.85))
+                        Image(systemName: "checkmark").font(.system(size: 13, weight: .heavy)).foregroundStyle(.white)
                             .frame(width: 30, height: 30).background(W.lime, in: Circle())
                     }
                     .buttonStyle(.plain)
@@ -286,7 +286,7 @@ private struct Orb: View {
     var body: some View {
         ZStack {
             Circle().fill(RadialGradient(colors: [W.lime, W.lime.opacity(0.35), .clear], center: .center, startRadius: 0, endRadius: size * 0.6))
-            Image(systemName: "sparkles").font(.system(size: size * 0.45, weight: .bold)).foregroundStyle(.black.opacity(0.8))
+            Image(systemName: "sparkles").font(.system(size: size * 0.45, weight: .bold)).foregroundStyle(.white)
         }
         .frame(width: size, height: size)
     }
@@ -302,7 +302,7 @@ struct CoachSmallView: View {
                     Text("המאמן").font(.system(size: 13, weight: .semibold)).foregroundStyle(W.fg2)
                     Spacer(minLength: 0)
                     if let n = s.coachPending, n > 0 {
-                        Text("\(n)").font(.system(size: 11, weight: .heavy)).foregroundStyle(.black)
+                        Text("\(n)").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white)
                             .frame(minWidth: 18, minHeight: 18).background(W.lime, in: Circle())
                     }
                 }
@@ -326,7 +326,7 @@ struct CoachMediumView: View {
                 Text("המאמן האישי").font(.system(size: 14, weight: .semibold)).foregroundStyle(W.fg)
                 Spacer(minLength: 0)
                 if let n = s.coachPending, n > 0 {
-                    Text(n == 1 ? "הצעה אחת מחכה" : "\(n) הצעות מחכות").font(.system(size: 11, weight: .bold)).foregroundStyle(.black.opacity(0.85))
+                    Text(n == 1 ? "הצעה אחת מחכה" : "\(n) הצעות מחכות").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
                         .padding(.horizontal, 8).padding(.vertical, 4).background(W.lime, in: Capsule())
                 }
             }
@@ -355,8 +355,8 @@ struct ScanSmallView: View {
         VStack(spacing: 8) {
             Button(intent: OpenFitflowIntent(route: "scan")) {
                 VStack(spacing: 6) {
-                    Image(systemName: "barcode.viewfinder").font(.system(size: 34, weight: .semibold)).foregroundStyle(.black.opacity(0.85))
-                    Text("סריקת מוצר").font(.system(size: 14, weight: .bold)).foregroundStyle(.black.opacity(0.85))
+                    Image(systemName: "barcode.viewfinder").font(.system(size: 34, weight: .semibold)).foregroundStyle(.white)
+                    Text("סריקת מוצר").font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(W.lime, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
