@@ -37,6 +37,7 @@ struct FitflowApp: App {
                 .task { await Subscriptions.shared.start() }
                 .onChange(of: phase) { _, p in
                     if p == .background, app.phase == .ready { WidgetBridge.update(app.data) }
+                    if p == .active, app.phase == .ready { app.logQueuedWater() }
                     if p == .active, app.phase == .ready {
                         Task {
                             await app.reload()

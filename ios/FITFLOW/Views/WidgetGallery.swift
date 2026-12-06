@@ -26,6 +26,13 @@ struct WidgetGallery: View {
                 }
                 InlineView(s: s).padding(10).background(.white.opacity(0.12), in: Capsule())
                 }
+                Text("מים").font(.system(size: 18, weight: .semibold)).padding(.top, 8)
+                HStack(spacing: 20) {
+                    tile(WaterSmallView(s: s), w: 170, h: 170)
+                    WaterCircularView(s: s).frame(width: 72, height: 72)
+                        .padding(8).background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 18))
+                }
+                tile(WaterMediumView(s: s), w: 364, h: 170)
                 Text("צעדים ודופק").font(.system(size: 18, weight: .semibold)).padding(.top, 8)
                 HStack(spacing: 20) {
                     tile(StepsSmallView(h: h), w: 170, h: 170)

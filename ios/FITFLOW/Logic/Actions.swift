@@ -133,6 +133,16 @@ extension AppStore {
         show(.success, "נוספו \(ml) מ״ל", actionLabel: "ביטול") { [weak self] in self?.remove(\.water_logs, .water_logs, ids: [row.id]) }
     }
 
+    /// Moves water added from the widget into the log (no toast: it was already confirmed there).
+    func logQueuedWater() {
+        let queued = WaterQueue.drain()
+        guard !queued.isEmpty else { return }
+        for q in queued {
+            upsert(\.water_logs, .water_logs, WaterLog(id: newID(), user_id: userId, date: q.date, amount_ml: q.ml, logged_at: Clock.iso(q.at)))
+        }
+        WidgetBridge.update(data)
+    }
+
     func setHabit(_ habit: String, value: Double, date: ISODate = Clock.today(), source: String = "manual") {
         let prev = data.daily_habits.first { $0.date == date && $0.habit == habit }
         upsert(\.daily_habits, .daily_habits, DailyHabit(id: prev?.id ?? newID(), user_id: userId, date: date, habit: habit, value: value, source: source))
