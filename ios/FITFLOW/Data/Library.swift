@@ -140,6 +140,9 @@ enum Labels {
     static let equipment: [String: String] = [
         "barbell": "מוט", "dumbbell": "משקולות יד", "bench": "ספסל", "cable": "כבל", "machine": "מכונה",
         "pullup_bar": "מתח", "bodyweight": "משקל גוף", "mat": "מזרן", "kettlebell": "קטלבל", "band": "גומייה",
+        "dip_bars": "מקבילים", "treadmill": "הליכון", "bike": "אופניים", "rower": "חתירה",
+        "box": "קופסת קפיצה", "jump_rope": "חבל קפיצה", "smith": "מכונת סמית׳", "elliptical": "אליפטיקל",
+        "stair": "מכונת מדרגות", "ski_erg": "סקי-ארג", "sled": "מזחלת",
     ]
     static let difficulty: [String: String] = ["beginner": "מתחיל", "intermediate": "בינוני", "advanced": "מתקדם"]
     static let goal: [String: String] = [

@@ -1,4 +1,13 @@
 import type { Exercise } from "../types";
+import { LIB_BW_UPPER } from "./library/bw_upper";
+import { LIB_BW_LOWER } from "./library/bw_lower";
+import { LIB_CORE } from "./library/core";
+import { LIB_DB_PUSH } from "./library/db_push";
+import { LIB_DB_PULL } from "./library/db_pull";
+import { LIB_DB_LOWER } from "./library/db_lower";
+import { LIB_MACHINE_UPPER } from "./library/machine_upper";
+import { LIB_MACHINE_LOWER } from "./library/machine_lower";
+import { LIB_CARDIO } from "./library/cardio";
 
 /*
  * Built-in exercise library. The technique notes are general, widely taught
@@ -655,6 +664,16 @@ export const LIBRARY: Exercise[] = [
     range_of_motion: "עד מתיחה נעימה.",
     safety: ["תחושת עקצוץ: הפחת טווח"],
   }),
+  // ───────────── Expansion: bodyweight, dumbbell, machine and cardio
+  ...LIB_BW_UPPER,
+  ...LIB_BW_LOWER,
+  ...LIB_CORE,
+  ...LIB_DB_PUSH,
+  ...LIB_DB_PULL,
+  ...LIB_DB_LOWER,
+  ...LIB_MACHINE_UPPER,
+  ...LIB_MACHINE_LOWER,
+  ...LIB_CARDIO,
 ];
 
 export const LIBRARY_BY_ID = new Map(LIBRARY.map((e) => [e.id, e]));

@@ -16,6 +16,8 @@ export const EQUIPMENT_HE: Record<string, string> = {
   barbell: "מוט", dumbbell: "משקולות יד", machine: "מכונה", cable: "כבלים", bench: "ספסל",
   pullup_bar: "מתח", bodyweight: "משקל גוף", kettlebell: "קטלבל", band: "גומייה",
   treadmill: "הליכון", bike: "אופניים", rower: "חתירה", mat: "מזרן", dip_bars: "מקבילים",
+  box: "קופסת קפיצה", jump_rope: "חבל קפיצה", smith: "מכונת סמית׳", elliptical: "אליפטיקל",
+  stair: "מכונת מדרגות", ski_erg: "סקי-ארג", sled: "מזחלת",
 };
 
 export const LIMITATION_HE: Record<string, string> = {

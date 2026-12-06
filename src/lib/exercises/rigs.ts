@@ -16,6 +16,15 @@ import { RIGS_PUSH } from "./rigs/push";
 import { RIGS_PULL } from "./rigs/pull";
 import { RIGS_LEGS } from "./rigs/legs";
 import { RIGS_CARDIO } from "./rigs/cardio";
+import { RIGS_X_BW_UPPER } from "./rigs/x_bw_upper";
+import { RIGS_X_BW_LOWER } from "./rigs/x_bw_lower";
+import { RIGS_X_CORE } from "./rigs/x_core";
+import { RIGS_X_DB_PUSH } from "./rigs/x_db_push";
+import { RIGS_X_DB_PULL } from "./rigs/x_db_pull";
+import { RIGS_X_DB_LOWER } from "./rigs/x_db_lower";
+import { RIGS_X_MACHINE_UPPER } from "./rigs/x_machine_upper";
+import { RIGS_X_MACHINE_LOWER } from "./rigs/x_machine_lower";
+import { RIGS_X_CARDIO } from "./rigs/x_cardio";
 
 export * from "./rig-geometry";
 
@@ -447,6 +456,15 @@ export const RIGS: Record<string, Rig> = {
   ...RIGS_PULL,
   ...RIGS_LEGS,
   ...RIGS_CARDIO,
+  ...RIGS_X_BW_UPPER,
+  ...RIGS_X_BW_LOWER,
+  ...RIGS_X_CORE,
+  ...RIGS_X_DB_PUSH,
+  ...RIGS_X_DB_PULL,
+  ...RIGS_X_DB_LOWER,
+  ...RIGS_X_MACHINE_UPPER,
+  ...RIGS_X_MACHINE_LOWER,
+  ...RIGS_X_CARDIO,
 };
 
 /** Easing for the loop: hold, eccentric/concentric, hold. Returns p in [0,1]. */
