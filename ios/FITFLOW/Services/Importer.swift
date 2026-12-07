@@ -49,7 +49,12 @@ enum SiteAPI {
         let (data, resp) = try await URLSession.shared.data(for: req)
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
         let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
-        let message = json["error"] as? String ?? "שגיאה \(code)"
+        var message = json["error"] as? String ?? "שגיאה \(code)"
+        // The development build opens the AI screens without a purchase, but the server side of
+        // the AI is not working yet: say that plainly instead of showing a raw server error.
+        if Subscriptions.unlockAll, Subscriptions.shared.entitlementJWS == nil, !(200..<300).contains(code), code != 429 {
+            message = "ה-AI עוד לא פעיל בגרסת הבדיקה. שאר האפליקציה עובדת כרגיל."
+        }
         switch code {
         case 200..<300: return json
         case 501: throw Failure.notConfigured
