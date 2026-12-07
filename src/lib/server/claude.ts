@@ -52,6 +52,10 @@ export async function structured<S extends z.ZodType>(opts: {
 
 export function errorResponse(e: unknown) {
   if (e instanceof AIError) return Response.json({ error: e.message }, { status: e.status });
+  if (e instanceof Anthropic.APIError) {
+    // The client only sees the status; the reason goes to the function log for the owner.
+    console.error("[ai] Anthropic API error", e.status, e.type ?? "", e.message);
+  }
   if (e instanceof Anthropic.APIError) return Response.json({ error: `שגיאת API (${e.status ?? "?"})` }, { status: 502 });
   return Response.json({ error: "שגיאה לא צפויה בשרת" }, { status: 500 });
 }
