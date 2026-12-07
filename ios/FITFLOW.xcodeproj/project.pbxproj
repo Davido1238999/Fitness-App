@@ -274,8 +274,8 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				F1F100000000000000000101 /* FITFLOWWatchWidgets */,
 				F1F1000000000000000000F2 /* SharedWatch */,
+				F1F100000000000000000101 /* FITFLOWWatchWidgets */,
 			);
 			name = FITFLOWWatchWidgets;
 			packageProductDependencies = (
@@ -477,18 +477,18 @@
 				CODE_SIGN_ENTITLEMENTS = FITFLOW.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = QNF6296PDM;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "FITFLOW-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = FITFLOW;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "מעקב אחרי מסלול, מרחק וקצב בזמן ריצה או הליכה.";
-				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "סריקת ברקוד של מוצר, צילום תפריט, תוכנית אימונים או תמונת התקדמות.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "FITFLOW קורא צעדים, שינה, משקל ואנרגיה פעילה כדי להציג את ההרגלים וההתקדמות שלך.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "FITFLOW שומר את המשקל והאימונים שתיעדת ב-Apple Health.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "מעקב אחרי מסלול, מרחק וקצב בזמן ריצה או הליכה.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "בחירת תמונה של תפריט, תוכנית אימונים או תמונת התקדמות.";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleLightContent;
@@ -504,6 +504,7 @@
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -518,18 +519,18 @@
 				CODE_SIGN_ENTITLEMENTS = FITFLOW.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = QNF6296PDM;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "FITFLOW-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = FITFLOW;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "מעקב אחרי מסלול, מרחק וקצב בזמן ריצה או הליכה.";
-				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "סריקת ברקוד של מוצר, צילום תפריט, תוכנית אימונים או תמונת התקדמות.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "FITFLOW קורא צעדים, שינה, משקל ואנרגיה פעילה כדי להציג את ההרגלים וההתקדמות שלך.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "FITFLOW שומר את המשקל והאימונים שתיעדת ב-Apple Health.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "מעקב אחרי מסלול, מרחק וקצב בזמן ריצה או הליכה.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "בחירת תמונה של תפריט, תוכנית אימונים או תמונת התקדמות.";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleLightContent;
@@ -545,6 +546,7 @@
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -557,7 +559,7 @@
 				CODE_SIGN_ENTITLEMENTS = FITFLOWWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = QNF6296PDM;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "FITFLOWWidgets-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = FITFLOW;
@@ -585,7 +587,7 @@
 				CODE_SIGN_ENTITLEMENTS = FITFLOWWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = QNF6296PDM;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "FITFLOWWidgets-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = FITFLOW;
@@ -614,7 +616,7 @@
 				CODE_SIGN_ENTITLEMENTS = FITFLOWWatch.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = QNF6296PDM;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "FITFLOWWatch-Info.plist";
@@ -647,7 +649,7 @@
 				CODE_SIGN_ENTITLEMENTS = FITFLOWWatch.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = QNF6296PDM;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "FITFLOWWatch-Info.plist";
@@ -679,7 +681,7 @@
 				CODE_SIGN_ENTITLEMENTS = FITFLOWWatchWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = QNF6296PDM;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "FITFLOWWatchWidgets-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = FITFLOW;
@@ -707,7 +709,7 @@
 				CODE_SIGN_ENTITLEMENTS = FITFLOWWatchWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = QNF6296PDM;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "FITFLOWWatchWidgets-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = FITFLOW;

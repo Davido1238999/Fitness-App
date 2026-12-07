@@ -21,6 +21,16 @@ final class Subscriptions {
     private(set) var products: [Product] = []
     private(set) var loadState: LoadState = .idle
     private(set) var isPro = false
+    /// Development builds (run from Xcode) open every Pro feature without a purchase, so the
+    /// whole app can be tried before the products exist in App Store Connect. App Store and
+    /// TestFlight builds are Release builds, where this is always false.
+    static let unlockAll: Bool = {
+        #if DEBUG
+        return true
+        #else
+        return false
+        #endif
+    }()
     private(set) var activeProductID: String?
     private(set) var renewalDate: Date?
     private(set) var willRenew = true
@@ -35,7 +45,7 @@ final class Subscriptions {
 
     private init() {
         // Cached so premium features don't flash locked at launch; refreshed from StoreKit right away.
-        isPro = UserDefaults.standard.bool(forKey: "fitflow.pro")
+        isPro = Self.unlockAll || UserDefaults.standard.bool(forKey: "fitflow.pro")
         updates = Task { [weak self] in
             for await result in Transaction.updates {
                 if case .verified(let t) = result { await t.finish() }
@@ -88,7 +98,7 @@ final class Subscriptions {
                 jws = result.jwsRepresentation
             }
         }
-        isPro = active != nil
+        isPro = Self.unlockAll || active != nil
         entitlementJWS = jws
         activeProductID = active?.productID
         renewalDate = active?.expirationDate
@@ -101,7 +111,7 @@ final class Subscriptions {
                 }
             }
         }
-        UserDefaults.standard.set(isPro, forKey: "fitflow.pro")
+        UserDefaults.standard.set(active != nil, forKey: "fitflow.pro")
     }
 
     enum PurchaseOutcome { case success, cancelled, pending, failed(String) }
