@@ -30,8 +30,10 @@ struct WorkoutsView: View {
                         Card {
                             EmptyState(icon: "dumbbell", title: "אין תוכנית אימון פעילה", text: "בנה תוכנית כוח, ריצה או אירובי לפי הרמה שלך, או ייבא את התוכנית מהמאמן.")
                             Button { showBuilder = true } label: { Label("בניית תוכנית לפי רמה", systemImage: "wand.and.stars") }.buttonStyle(.primary)
-                            Button("ייבוא תוכנית") { showImport = true }.buttonStyle(.secondary)
-                            Button("תוכנית ריקה") { askNew = true }.buttonStyle(.secondary)
+                            HStack(spacing: 8) {
+                                Button { showImport = true } label: { PairLabel("ייבוא תוכנית", icon: "doc.text.viewfinder") }.buttonStyle(.secondary)
+                                Button { askNew = true } label: { PairLabel("תוכנית ריקה", icon: "plus") }.buttonStyle(.secondary)
+                            }
                         }
                     }
                     if app.data.activeWorkoutPlan != nil {
@@ -118,11 +120,11 @@ struct WorkoutsView: View {
             } else {
                 Text(today?.is_rest == true ? "היום יום מנוחה" : "אין אימון מתוכנן להיום").font(.system(size: 13)).foregroundStyle(Theme.fg2)
                 Button { app.startWorkout(nil); openLive() } label: { Label("אימון חופשי", systemImage: "play.fill") }.buttonStyle(.primary)
-                Button { flexSheet = FlexSheetRef(mode: .quick) } label: { Label("אימון קצר לפי זמן", systemImage: "timer") }.buttonStyle(.secondary)
-            }
-            if app.data.openSession == nil {
-                Button { app.startWorkout(nil, name: "ריצה חופשית"); openLive() } label: { Label("ריצה חופשית עם GPS", systemImage: "figure.run") }
-                    .buttonStyle(.secondary)
+                HStack(spacing: 8) {
+                    Button { flexSheet = FlexSheetRef(mode: .quick) } label: { PairLabel("אימון לפי זמן", icon: "timer") }.buttonStyle(.secondary)
+                    Button { app.startWorkout(nil, name: "ריצה חופשית"); openLive() } label: { PairLabel("ריצה עם GPS", icon: "figure.run") }
+                        .buttonStyle(.secondary)
+                }
             }
         }
         }
@@ -511,5 +513,20 @@ struct TodayHero<Actions: View>: View {
         HeroCard(eyebrow: eyebrow, title: day.name, subtitle: groups.isEmpty ? nil : groups.joined(separator: " · "),
                  symbol: day.heroSymbol, image: day.heroImage,
                  pills: [("bolt.fill", "\(n) תרגילים"), ("stopwatch", "\(minutes) דק׳")]) { actions }
+    }
+}
+
+/// Label for two secondary buttons that share a row: each takes half the width and the text
+/// shrinks slightly on narrow phones instead of wrapping.
+private struct PairLabel: View {
+    let title: String
+    let icon: String
+    init(_ title: String, icon: String) { self.title = title; self.icon = icon }
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: icon)
+            Text(title).lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity)
     }
 }
