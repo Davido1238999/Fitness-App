@@ -27,8 +27,13 @@ final class Health {
     func requestAccess() async -> Bool {
         guard isAvailable else { return false }
         do {
-            try await store.requestAuthorization(toShare: writeTypes, read: readTypes)
+            // One permission sheet for everything the app reads. Asking again for the heart and
+            // fitness types right after this sheet closes left the Health screen waiting forever.
+            var read = readTypes
+            for id in Self.reportTypes { if let t = HKObjectType.quantityType(forIdentifier: id) { read.insert(t) } }
+            try await store.requestAuthorization(toShare: writeTypes, read: read)
             UserDefaults.standard.set(true, forKey: "fitflow.health")
+            UserDefaults.standard.set(true, forKey: "fitflow.health.v2")
             return true
         } catch { return false }
     }

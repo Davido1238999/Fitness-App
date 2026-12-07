@@ -7,6 +7,7 @@ struct HealthDashboard: View {
     @Environment(AppStore.self) private var app
     @State private var report: HealthReport?
     @State private var loading = false
+    @State private var stalled = false
     @State private var connected = Health.shared.enabled
     var preview: HealthReport? = nil
 
@@ -39,6 +40,12 @@ struct HealthDashboard: View {
                     }
                     Text("המידע מגיע מ-Apple Health ומיועד למעקב אישי. הוא אינו ייעוץ רפואי ואינו מאבחן מצבים רפואיים. אם משהו במדדים מדאיג אותך, פנו לרופא.")
                         .font(.system(size: 12)).foregroundStyle(Theme.fg3)
+                } else if stalled {
+                    Card {
+                        EmptyState(icon: "exclamationmark.arrow.triangle.2.circlepath", title: "הנתונים לא נטענו",
+                                   text: "Apple Health לא החזיר תשובה. אפשר לנסות שוב, או לבדוק את ההרשאות של FITFLOW באפליקציית בריאות.")
+                        Button("ניסיון נוסף") { Task { await load() } }.buttonStyle(.primary)
+                    }
                 } else {
                     ProgressView().frame(maxWidth: .infinity).padding(40)
                 }
@@ -61,8 +68,16 @@ struct HealthDashboard: View {
     private func load() async {
         if let preview { report = preview; return }
         guard connected else { return }
+        stalled = false
+        // Never leave the spinner up forever if Health does not answer.
+        let watchdog = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(12))
+            if !Task.isCancelled, report == nil { stalled = true }
+        }
+        defer { watchdog.cancel() }
         await Health.shared.requestReportAccess()
         report = await Health.shared.report()
+        stalled = false
         await Health.shared.updateWidgets(stepGoal: Int(stepGoal))
     }
 
