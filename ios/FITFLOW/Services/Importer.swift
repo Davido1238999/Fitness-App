@@ -23,6 +23,20 @@ enum SiteAPI {
         }
     }
 
+    /// Development builds only: the owner's key from `Resources/owner.key` (a local file that is
+    /// never committed). The server accepts it in place of a purchase when the same value is set
+    /// there as FITFLOW_OWNER_KEY, so the AI features can be tried before the store products exist.
+    static let ownerKey: String? = {
+        #if DEBUG
+        guard let url = Bundle.main.url(forResource: "owner", withExtension: "key"),
+              let raw = try? String(contentsOf: url, encoding: .utf8) else { return nil }
+        let key = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        return key.isEmpty ? nil : key
+        #else
+        return nil
+        #endif
+    }()
+
     @MainActor
     static func post(_ path: String, body: [String: Any], timeout: TimeInterval = 60) async throws -> [String: Any] {
         var req = URLRequest(url: URL(string: "\(base)/api/\(path)")!, timeoutInterval: timeout)
@@ -30,6 +44,7 @@ enum SiteAPI {
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         if Subscriptions.shared.entitlementJWS == nil, Subscriptions.shared.isPro { await Subscriptions.shared.refresh() }
         if let jws = Subscriptions.shared.entitlementJWS { req.setValue(jws, forHTTPHeaderField: "x-fitflow-entitlement") }
+        if let key = ownerKey { req.setValue(key, forHTTPHeaderField: "x-fitflow-owner") }
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
         let (data, resp) = try await URLSession.shared.data(for: req)
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
